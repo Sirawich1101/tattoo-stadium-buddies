@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -12,10 +12,14 @@ import {
   PauseCircle,
   PlayCircle,
   RefreshCw,
+  Reply,
   RotateCcw,
+  Search,
   Shield,
   Trash2,
+  UserSearch,
   Users,
+  X,
 } from 'lucide-react';
 import { ALL_ZONE_IDS, ZONE_MAP } from '../data/stadiumData';
 import {
@@ -24,9 +28,15 @@ import {
   getDemoReports,
   toggleDemoMessageHidden,
 } from '../lib/demoStore';
-import { formatThaiTimestamp } from '../lib/safety';
+import { formatThaiTimestamp, getInitials } from '../lib/safety';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { AdminAnalytics, ChatMessage, MajorZoneId, SitePauseStatus } from '../types';
+import {
+  AdminAnalytics,
+  AdminChatAccount,
+  ChatMessage,
+  MajorZoneId,
+  SitePauseStatus,
+} from '../types';
 
 interface AdminMessageRow extends ChatMessage {
   report_reasons?: string[];
@@ -63,10 +73,41 @@ const THAI_SHORT_DATE_FMT = new Intl.DateTimeFormat('th-TH', {
   year: '2-digit',
 });
 
+const THAI_DATETIME_FMT = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
 function formatThaiDateLabel(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00+07:00`);
   if (Number.isNaN(parsed.getTime())) return isoDate;
   return THAI_SHORT_DATE_FMT.format(parsed);
+}
+
+function formatThaiDateTime(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return `${THAI_DATETIME_FMT.format(parsed)} น.`;
+}
+
+function shortenClientId(clientId: string): string {
+  if (clientId.length <= 12) return clientId;
+  return `${clientId.slice(0, 8)}...${clientId.slice(-4)}`;
+}
+
+function normalizeAccountRow(raw: AdminChatAccount): AdminChatAccount {
+  return {
+    ...raw,
+    nicknames: Array.isArray(raw.nicknames) ? raw.nicknames : [raw.latest_nickname],
+    zones: Array.isArray(raw.zones) ? raw.zones : [],
+    message_count: Number(raw.message_count) || 0,
+    visible_count: Number(raw.visible_count) || 0,
+    hidden_count: Number(raw.hidden_count) || 0,
+    reported_count: Number(raw.reported_count) || 0,
+  };
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -78,9 +119,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [authError, setAuthError] = useState('');
   const [verifying, setVerifying] = useState(false);
 
-  const [tab, setTab] = useState<'reported' | 'recent'>('reported');
+  const [tab, setTab] = useState<'reported' | 'recent' | 'accounts'>('reported');
   const [zoneFilter, setZoneFilter] = useState<MajorZoneId | 'ALL'>('ALL');
   const [rows, setRows] = useState<AdminMessageRow[]>([]);
+  const [accounts, setAccounts] = useState<AdminChatAccount[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [accountSearch, setAccountSearch] = useState('');
+  const [accountMessages, setAccountMessages] = useState<AdminMessageRow[]>([]);
+  const [loadingAccountMessages, setLoadingAccountMessages] = useState(false);
+
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [siteStatus, setSiteStatus] = useState<SitePauseStatus | null>(null);
   const [togglingPause, setTogglingPause] = useState(false);
@@ -111,44 +158,88 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     []
   );
 
-  const fetchAdminData = useCallback(
-    async (code: string, includeAnalytics = true, silent = false) => {
-      if (!silent) {
-        setLoading(true);
-        setStatusError('');
-      }
+  const loadDemoAccounts = useCallback((targetZone: MajorZoneId | 'ALL'): AdminChatAccount[] => {
+    const filtered = getDemoMessages().filter((m) =>
+      targetZone === 'ALL' ? true : m.zone_id === targetZone
+    );
+    const byClient = new Map<string, ChatMessage[]>();
+    filtered.forEach((m) => {
+      const list = byClient.get(m.client_id) ?? [];
+      list.push(m);
+      byClient.set(m.client_id, list);
+    });
 
+    const result: AdminChatAccount[] = [];
+    byClient.forEach((msgs, clientId) => {
+      const sorted = [...msgs].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const latest = sorted[0];
+      const oldest = sorted[sorted.length - 1];
+      const uniqueNicknames = Array.from(new Set(sorted.map((m) => m.nickname)));
+      const uniqueZones = Array.from(new Set(sorted.map((m) => m.zone_id))).sort() as MajorZoneId[];
+      result.push({
+        client_id: clientId,
+        latest_nickname: latest.nickname,
+        avatar_color: latest.avatar_color,
+        nicknames: uniqueNicknames,
+        zones: uniqueZones,
+        message_count: sorted.length,
+        visible_count: sorted.filter((m) => !m.is_hidden).length,
+        hidden_count: sorted.filter((m) => m.is_hidden).length,
+        reported_count: sorted.filter((m) => m.report_count > 0).length,
+        first_message_at: oldest.created_at,
+        last_message_at: latest.created_at,
+      });
+    });
+
+    return result.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+  }, []);
+
+  const loadDemoAccountMessages = useCallback(
+    (clientId: string, targetZone: MajorZoneId | 'ALL'): AdminMessageRow[] => {
+      const reports = getDemoReports();
+      return getDemoMessages()
+        .filter((m) => m.client_id === clientId)
+        .filter((m) => (targetZone === 'ALL' ? true : m.zone_id === targetZone))
+        .map((m) => ({
+          ...m,
+          report_reasons: reports.filter((r) => r.message_id === m.id).map((r) => r.reason),
+        }))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    []
+  );
+
+  const fetchAccountMessages = useCallback(
+    async (
+      code: string,
+      clientId: string,
+      targetZone: MajorZoneId | 'ALL',
+      silent = false
+    ) => {
+      if (!silent) {
+        setLoadingAccountMessages(true);
+      }
       try {
         if (!isSupabaseConfigured || !supabase) {
-          setRows(loadDemoRows(tab, zoneFilter));
-          if (includeAnalytics) {
-            setAnalytics(getDemoAnalytics());
-            setLastUpdatedAt(new Date().toISOString());
-          }
+          setAccountMessages(loadDemoAccountMessages(clientId, targetZone));
           return;
         }
 
-        const [msgRes, analyticsRes, statusRes] = await Promise.all([
-          supabase.rpc('admin_list_messages', {
-            p_passcode: code,
-            p_only_reported: tab === 'reported',
-            p_zone_id: zoneFilter === 'ALL' ? null : zoneFilter,
-            p_limit: 120,
-          }),
-          includeAnalytics
-            ? supabase.rpc('admin_get_analytics', { p_passcode: code })
-            : Promise.resolve({ data: null, error: null }),
-          includeAnalytics
-            ? supabase.rpc('get_site_status')
-            : Promise.resolve({ data: null, error: null }),
-        ]);
+        const { data, error } = await supabase.rpc('admin_list_account_messages', {
+          p_passcode: code,
+          p_client_id: clientId,
+          p_zone_id: targetZone === 'ALL' ? null : targetZone,
+          p_limit: 300,
+        });
 
-        if (msgRes.error) {
-          console.error('admin_list_messages error:', msgRes.error);
-          const mapped = formatAdminRpcError(msgRes.error.message);
+        if (error) {
+          console.error('admin_list_account_messages error:', error);
+          const mapped = formatAdminRpcError(error.message);
           if (mapped.isAuthError) {
             setActivePasscode(null);
             setRows([]);
+            setAccounts([]);
+            setAccountMessages([]);
             setAnalytics(null);
             setSiteStatus(null);
             setAuthError(mapped.message);
@@ -158,7 +249,90 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           return;
         }
 
-        setRows((msgRes.data as AdminMessageRow[]) ?? []);
+        setAccountMessages((data as AdminMessageRow[]) ?? []);
+      } catch (err) {
+        console.error('admin_list_account_messages unexpected error:', err);
+        if (!silent) {
+          setStatusError('ไม่สามารถโหลดข้อความของแอคเคาท์นี้ได้ กรุณาลองใหม่อีกครั้ง');
+        }
+      } finally {
+        if (!silent) {
+          setLoadingAccountMessages(false);
+        }
+      }
+    },
+    [loadDemoAccountMessages]
+  );
+
+  const fetchAdminData = useCallback(
+    async (code: string, includeAnalytics = true, silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setStatusError('');
+      }
+
+      try {
+        if (!isSupabaseConfigured || !supabase) {
+          if (tab !== 'accounts') {
+            setRows(loadDemoRows(tab, zoneFilter));
+          }
+          const demoAccounts = loadDemoAccounts(zoneFilter);
+          setAccounts(demoAccounts);
+          if (includeAnalytics) {
+            setAnalytics(getDemoAnalytics());
+            setLastUpdatedAt(new Date().toISOString());
+          }
+          return;
+        }
+
+        const [msgRes, accountsRes, analyticsRes, statusRes] = await Promise.all([
+          tab === 'accounts'
+            ? Promise.resolve({ data: null, error: null })
+            : supabase.rpc('admin_list_messages', {
+                p_passcode: code,
+                p_only_reported: tab === 'reported',
+                p_zone_id: zoneFilter === 'ALL' ? null : zoneFilter,
+                p_limit: 120,
+              }),
+          supabase.rpc('admin_list_chat_accounts', {
+            p_passcode: code,
+            p_zone_id: zoneFilter === 'ALL' ? null : zoneFilter,
+          }),
+          includeAnalytics
+            ? supabase.rpc('admin_get_analytics', { p_passcode: code })
+            : Promise.resolve({ data: null, error: null }),
+          includeAnalytics
+            ? supabase.rpc('get_site_status')
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+
+        const primaryError = msgRes.error ?? accountsRes.error;
+        if (primaryError) {
+          console.error('admin fetch error:', primaryError);
+          const mapped = formatAdminRpcError(primaryError.message);
+          if (mapped.isAuthError) {
+            setActivePasscode(null);
+            setRows([]);
+            setAccounts([]);
+            setAccountMessages([]);
+            setAnalytics(null);
+            setSiteStatus(null);
+            setAuthError(mapped.message);
+          } else if (!silent) {
+            setStatusError(mapped.message);
+          }
+          return;
+        }
+
+        if (tab !== 'accounts' && msgRes.data) {
+          setRows((msgRes.data as AdminMessageRow[]) ?? []);
+        }
+        if (accountsRes.data) {
+          const normalized = ((accountsRes.data as AdminChatAccount[]) ?? []).map(
+            normalizeAccountRow
+          );
+          setAccounts(normalized);
+        }
         if (includeAnalytics && !analyticsRes.error && analyticsRes.data) {
           setAnalytics(analyticsRes.data as AdminAnalytics);
           setLastUpdatedAt(new Date().toISOString());
@@ -177,7 +351,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         }
       }
     },
-    [tab, zoneFilter, loadDemoRows]
+    [tab, zoneFilter, loadDemoRows, loadDemoAccounts]
   );
 
   useEffect(() => {
@@ -189,16 +363,63 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     fetchAdminData(activePasscode, true);
   }, [activePasscode, fetchAdminData]);
 
-  // Auto-refresh analytics & moderation feed every 15s while admin tab is open
+  const filteredAccounts = useMemo(() => {
+    const q = accountSearch.trim().toLowerCase();
+    if (!q) return accounts;
+    return accounts.filter(
+      (acc) =>
+        acc.latest_nickname.toLowerCase().includes(q) ||
+        acc.nicknames.some((n) => n.toLowerCase().includes(q)) ||
+        acc.client_id.toLowerCase().includes(q) ||
+        acc.zones.some((z) => z.toLowerCase().includes(q))
+    );
+  }, [accounts, accountSearch]);
+
+  // Keep selectedClientId in sync with currently visible filtered accounts on Accounts tab
+  useEffect(() => {
+    if (tab !== 'accounts') return;
+    if (filteredAccounts.length === 0) {
+      if (accounts.length === 0) {
+        setSelectedClientId(null);
+        setAccountMessages([]);
+      }
+      return;
+    }
+    if (!selectedClientId || !filteredAccounts.some((a) => a.client_id === selectedClientId)) {
+      setSelectedClientId(filteredAccounts[0].client_id);
+    }
+  }, [tab, accounts.length, filteredAccounts, selectedClientId]);
+
+  // Load selected account's message history whenever selection or zone filter changes
+  useEffect(() => {
+    if (!activePasscode || tab !== 'accounts' || !selectedClientId) return;
+    void fetchAccountMessages(activePasscode, selectedClientId, zoneFilter);
+  }, [activePasscode, tab, selectedClientId, zoneFilter, fetchAccountMessages]);
+
+  // Auto-refresh analytics & active moderation view every 15s while admin tab is open
   useEffect(() => {
     if (!activePasscode) return;
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchAdminData(activePasscode, true, true);
+        if (tab === 'accounts' && selectedClientId) {
+          void fetchAccountMessages(activePasscode, selectedClientId, zoneFilter, true);
+        }
       }
     }, 15_000);
     return () => window.clearInterval(intervalId);
-  }, [activePasscode, fetchAdminData]);
+  }, [activePasscode, fetchAdminData, tab, selectedClientId, zoneFilter, fetchAccountMessages]);
+
+  const selectedAccount = useMemo(
+    () => accounts.find((acc) => acc.client_id === selectedClientId) ?? null,
+    [accounts, selectedClientId]
+  );
+
+  const handleInspectAccount = useCallback((clientId: string) => {
+    setAccountSearch('');
+    setSelectedClientId(clientId);
+    setTab('accounts');
+  }, []);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,7 +440,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         return;
       }
       skipNextAutoFetchRef.current = true;
-      setRows(loadDemoRows(tab, zoneFilter));
+      setRows(loadDemoRows(tab === 'accounts' ? 'recent' : tab, zoneFilter));
+      setAccounts(loadDemoAccounts(zoneFilter));
       setAnalytics(getDemoAnalytics());
       setActivePasscode(entered);
       setPasscodeInput('');
@@ -229,12 +451,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     // Production Supabase Mode: verify passcode exclusively via server-side RPC
     setVerifying(true);
     try {
-      const [msgRes, analyticsRes, statusRes] = await Promise.all([
+      const [msgRes, accountsRes, analyticsRes, statusRes] = await Promise.all([
         supabase.rpc('admin_list_messages', {
           p_passcode: entered,
           p_only_reported: tab === 'reported',
           p_zone_id: zoneFilter === 'ALL' ? null : zoneFilter,
           p_limit: 120,
+        }),
+        supabase.rpc('admin_list_chat_accounts', {
+          p_passcode: entered,
+          p_zone_id: zoneFilter === 'ALL' ? null : zoneFilter,
         }),
         supabase.rpc('admin_get_analytics', { p_passcode: entered }),
         supabase.rpc('get_site_status'),
@@ -248,6 +474,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       skipNextAutoFetchRef.current = true;
       setRows((msgRes.data as AdminMessageRow[]) ?? []);
+      if (!accountsRes.error && accountsRes.data) {
+        setAccounts(((accountsRes.data as AdminChatAccount[]) ?? []).map(normalizeAccountRow));
+      }
       if (!analyticsRes.error && analyticsRes.data) {
         setAnalytics(analyticsRes.data as AdminAnalytics);
         setLastUpdatedAt(new Date().toISOString());
@@ -269,6 +498,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setActivePasscode(null);
     setPasscodeInput('');
     setRows([]);
+    setAccounts([]);
+    setSelectedClientId(null);
+    setAccountMessages([]);
+    setAccountSearch('');
     setAnalytics(null);
     setSiteStatus(null);
     setStatusError('');
@@ -310,6 +543,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setRows((prev) =>
           prev.map((r) => (r.id === msg.id ? { ...r, is_hidden: nextHidden } : r))
         );
+        setAccountMessages((prev) =>
+          prev.map((r) => (r.id === msg.id ? { ...r, is_hidden: nextHidden } : r))
+        );
+        setAccounts((prev) =>
+          prev.map((acc) =>
+            acc.client_id === msg.client_id
+              ? {
+                  ...acc,
+                  visible_count: Math.max(0, acc.visible_count + (nextHidden ? -1 : 1)),
+                  hidden_count: Math.max(0, acc.hidden_count + (nextHidden ? 1 : -1)),
+                }
+              : acc
+          )
+        );
         return;
       }
 
@@ -324,6 +571,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         if (mapped.isAuthError) {
           setActivePasscode(null);
           setRows([]);
+          setAccounts([]);
+          setAccountMessages([]);
           setAuthError(mapped.message);
         } else {
           setStatusError(mapped.message);
@@ -333,6 +582,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       setRows((prev) =>
         prev.map((r) => (r.id === msg.id ? { ...r, is_hidden: nextHidden } : r))
+      );
+      setAccountMessages((prev) =>
+        prev.map((r) => (r.id === msg.id ? { ...r, is_hidden: nextHidden } : r))
+      );
+      setAccounts((prev) =>
+        prev.map((acc) =>
+          acc.client_id === msg.client_id
+            ? {
+                ...acc,
+                visible_count: Math.max(0, acc.visible_count + (nextHidden ? -1 : 1)),
+                hidden_count: Math.max(0, acc.hidden_count + (nextHidden ? 1 : -1)),
+              }
+            : acc
+        )
       );
     } catch (err) {
       console.error('admin_set_message_hidden error:', err);
@@ -449,11 +712,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => fetchAdminData(activePasscode, true)}
-              disabled={loading}
+              onClick={() => {
+                void fetchAdminData(activePasscode, true);
+                if (tab === 'accounts' && selectedClientId) {
+                  void fetchAccountMessages(activePasscode, selectedClientId, zoneFilter);
+                }
+              }}
+              disabled={loading || loadingAccountMessages}
               className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-xs font-medium text-white transition disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`w-3.5 h-3.5 motion-reduce:animate-none ${
+                  loading || loadingAccountMessages ? 'animate-spin' : ''
+                }`}
+                aria-hidden="true"
+              />
               รีเฟรช
             </button>
             <button
@@ -688,6 +961,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
               ข้อความล่าสุดทุกโซน
             </button>
+            <button
+              type="button"
+              aria-pressed={tab === 'accounts'}
+              onClick={() => setTab('accounts')}
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition tabular-nums ${
+                tab === 'accounts'
+                  ? 'bg-[#7EC8E3] text-[#0B1221]'
+                  : 'bg-[#09101E] text-slate-300 border border-slate-800 hover:border-slate-600'
+              }`}
+            >
+              <UserSearch className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>ประวัติตามแอคเคาท์</span>
+              <span
+                className={
+                  tab === 'accounts' ? 'text-[#0B1221]/80 font-bold' : 'text-slate-400'
+                }
+              >
+                ({accounts.length})
+              </span>
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -720,109 +1013,505 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         )}
 
-        {/* Messages List */}
-        <div className="space-y-2.5">
-          {loading ? (
-            <div className="surface-panel rounded-2xl p-8 text-center text-sm text-slate-400">
-              กำลังโหลดข้อมูล...
-            </div>
-          ) : rows.length === 0 ? (
-            <div className="surface-panel rounded-2xl p-10 text-center space-y-1">
-              <p className="font-display font-semibold text-base text-white">
-                {tab === 'reported'
-                  ? 'ไม่มีข้อความที่ถูกรายงานในขณะนี้'
-                  : 'ไม่พบข้อความในเงื่อนไขที่เลือก'}
-              </p>
-              <p className="text-xs text-slate-400">ทุกห้องแชทสงบเรียบร้อยดี</p>
-            </div>
-          ) : (
-            rows.map((msg) => {
-              const zone = ZONE_MAP[msg.zone_id];
-              const isBusy = updatingId === msg.id;
-              return (
-                <div
-                  key={msg.id}
-                  className={`surface-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    msg.is_hidden ? 'opacity-65 border-rose-500/35' : ''
-                  }`}
+        {/* Content Area: Account Message History vs Reported/Recent Feed */}
+        {tab === 'accounts' ? (
+          <section
+            aria-label="ตรวจสอบข้อความย้อนหลังตามแอคเคาท์"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start"
+          >
+            {/* Account Selector Column (ONLY accounts with >= 1 chat message) */}
+            <div className="lg:col-span-4 surface-panel rounded-2xl p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-sm text-white">
+                  แอคเคาท์ที่พิมพ์แชทแล้ว
+                </h2>
+                <span className="text-[11px] text-slate-400 tabular-nums">
+                  {filteredAccounts.length}
+                  {accountSearch.trim() ? ` / ${accounts.length}` : ''} แอคเคาท์
+                </span>
+              </div>
+
+              {/* Search chatter accounts */}
+              <div className="relative">
+                <label htmlFor="admin-account-search" className="sr-only">
+                  ค้นหาแอคเคาท์ด้วยชื่อเล่นหรือรหัสแอคเคาท์
+                </label>
+                <Search
+                  className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="admin-account-search"
+                  type="text"
+                  value={accountSearch}
+                  onChange={(e) => setAccountSearch(e.target.value)}
+                  placeholder="ค้นหาชื่อเล่น หรือรหัสแอคเคาท์..."
+                  className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-xs text-white placeholder-slate-400 focus-visible:outline-none focus-visible:border-[#7EC8E3] focus-visible:ring-2 focus-visible:ring-[#7EC8E3]/40 transition"
+                />
+                {accountSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setAccountSearch('')}
+                    aria-label="ล้างคำค้นหาแอคเคาท์"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {/* Quick Dropdown Selector (always available, especially handy on mobile) */}
+              <div className="space-y-1">
+                <label htmlFor="admin-account-select" className="text-[11px] text-slate-400 block">
+                  เลือกแอคเคาท์ (เฉพาะผู้ที่เคยพิมพ์แชทแล้ว)
+                </label>
+                <select
+                  id="admin-account-select"
+                  aria-label="เลือกแอคเคาท์ที่เคยพิมพ์แชท"
+                  value={selectedClientId ?? ''}
+                  onChange={(e) => setSelectedClientId(e.target.value || null)}
+                  disabled={filteredAccounts.length === 0}
+                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-xs font-medium text-white focus-visible:outline-none focus-visible:border-[#7EC8E3] focus-visible:ring-2 focus-visible:ring-[#7EC8E3]/40 disabled:opacity-50"
                 >
-                  <div className="space-y-1.5 min-w-0 flex-1">
-                    <div className="flex items-center flex-wrap gap-2 text-xs">
-                      <span
-                        className="px-2 py-0.5 rounded-md font-display font-bold text-[11px]"
-                        style={{
-                          backgroundColor: zone?.color ?? '#64748B',
-                          color: zone?.textColor ?? '#0B1221',
-                        }}
+                  {filteredAccounts.length === 0 ? (
+                    <option value="">ไม่พบแอคเคาท์ที่พิมพ์แชท</option>
+                  ) : (
+                    filteredAccounts.map((acc) => (
+                      <option key={acc.client_id} value={acc.client_id}>
+                        {acc.latest_nickname} ({acc.message_count} ข้อความ) [{acc.zones.join(', ')}]
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              {/* Scrollable Clickable List (Desktop & Tablet quick browsing) */}
+              {loading && accounts.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-400">
+                  กำลังโหลดรายชื่อแอคเคาท์...
+                </div>
+              ) : filteredAccounts.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-400">
+                  {accounts.length === 0
+                    ? 'ยังไม่มีแอคเคาท์ที่พิมพ์ข้อความในโซนที่เลือก'
+                    : 'ไม่พบแอคเคาท์ที่ตรงกับคำค้นหา'}
+                </div>
+              ) : (
+                <div className="hidden lg:block max-h-[480px] overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+                  {filteredAccounts.map((acc) => {
+                    const isSelected = acc.client_id === selectedClientId;
+                    return (
+                      <button
+                        key={acc.client_id}
+                        type="button"
+                        onClick={() => setSelectedClientId(acc.client_id)}
+                        aria-current={isSelected ? 'true' : undefined}
+                        className={`w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
+                          isSelected
+                            ? 'bg-[#142038] border-[#7EC8E3] text-white'
+                            : 'bg-[#09101E] border-slate-800/90 text-slate-200 hover:border-slate-600 hover:bg-[#101A30]'
+                        }`}
                       >
-                        {msg.zone_id}
-                        {msg.sub_block && msg.sub_block !== msg.zone_id ? ` / ${msg.sub_block}` : ''}
+                        <span
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-display font-bold shrink-0 mt-0.5 select-none"
+                          style={{
+                            backgroundColor: acc.avatar_color || '#FCD36A',
+                            color: '#0B1221',
+                          }}
+                          aria-hidden="true"
+                        >
+                          {getInitials(acc.latest_nickname)}
+                        </span>
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold text-white truncate">
+                              {acc.latest_nickname}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#7EC8E3] tabular-nums shrink-0">
+                              {acc.message_count} ข้อความ
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1.5 text-[11px] text-slate-400">
+                            <span className="truncate font-mono text-[10px]">
+                              {shortenClientId(acc.client_id)}
+                            </span>
+                            <span className="tabular-nums shrink-0">
+                              {formatThaiTimestamp(acc.last_message_at)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center flex-wrap gap-1 pt-0.5">
+                            {acc.zones.map((z) => {
+                              const zCfg = ZONE_MAP[z];
+                              return (
+                                <span
+                                  key={`${acc.client_id}-${z}`}
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-display font-bold"
+                                  style={{
+                                    backgroundColor: zCfg?.color ?? '#64748B',
+                                    color: zCfg?.textColor ?? '#0B1221',
+                                  }}
+                                >
+                                  {z}
+                                </span>
+                              );
+                            })}
+                            {acc.reported_count > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/30 text-[10px] font-semibold text-rose-200 tabular-nums">
+                                รายงาน {acc.reported_count}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Selected Account's Messages Column */}
+            <div className="lg:col-span-8 space-y-3">
+              {selectedAccount ? (
+                <>
+                  {/* Selected Account Summary Card */}
+                  <div className="surface-panel rounded-2xl p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-display font-bold shrink-0 select-none"
+                          style={{
+                            backgroundColor: selectedAccount.avatar_color || '#FCD36A',
+                            color: '#0B1221',
+                          }}
+                          aria-hidden="true"
+                        >
+                          {getInitials(selectedAccount.latest_nickname)}
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-display font-bold text-base text-white truncate">
+                            {selectedAccount.latest_nickname}
+                          </h3>
+                          <p className="text-[11px] text-slate-400 font-mono truncate">
+                            Account ID: {selectedAccount.client_id}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center flex-wrap gap-1.5 text-[11px] tabular-nums">
+                        <span className="px-2.5 py-1 rounded-lg bg-[#09101E] border border-slate-800 text-slate-200 font-semibold">
+                          ทั้งหมด {selectedAccount.message_count} ข้อความ
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-200">
+                          แสดงอยู่ {selectedAccount.visible_count}
+                        </span>
+                        {selectedAccount.hidden_count > 0 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+                            ซ่อน/ลบ {selectedAccount.hidden_count}
+                          </span>
+                        )}
+                        {selectedAccount.reported_count > 0 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/30 text-rose-200 font-semibold">
+                            ถูกรายงาน {selectedAccount.reported_count}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+                      <div className="flex items-center flex-wrap gap-1">
+                        <span>โซนที่พิมพ์:</span>
+                        {selectedAccount.zones.map((z) => {
+                          const zCfg = ZONE_MAP[z];
+                          return (
+                            <span
+                              key={`sel-${z}`}
+                              className="px-1.5 py-0.5 rounded font-display font-bold text-[10px]"
+                              style={{
+                                backgroundColor: zCfg?.color ?? '#64748B',
+                                color: zCfg?.textColor ?? '#0B1221',
+                              }}
+                            >
+                              {z}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <span className="tabular-nums">
+                        ล่าสุด: {formatThaiDateTime(selectedAccount.last_message_at)}
                       </span>
-                      <span className="font-semibold text-white">{msg.nickname}</span>
-                      <span className="text-slate-400 text-[11px] tabular-nums">
-                        {formatThaiTimestamp(msg.created_at)}
-                      </span>
-                      {msg.report_count > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/30 text-[11px] font-semibold text-rose-200 tabular-nums">
-                          <Flag className="w-3 h-3" aria-hidden="true" />
-                          รายงาน {msg.report_count} ครั้ง
+                      {selectedAccount.nicknames.length > 1 && (
+                        <span className="text-slate-300">
+                          เคยใช้ชื่ออื่น:{' '}
+                          {selectedAccount.nicknames
+                            .filter((n) => n !== selectedAccount.latest_nickname)
+                            .join(', ')}
                         </span>
                       )}
-                      {msg.is_hidden && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] text-slate-300">
-                          <EyeOff className="w-3 h-3" aria-hidden="true" />
-                          ถูกซ่อนแล้ว
+                      {zoneFilter !== 'ALL' && (
+                        <button
+                          type="button"
+                          onClick={() => setZoneFilter('ALL')}
+                          className="text-[#7EC8E3] hover:underline font-medium"
+                        >
+                          แสดงทุกโซนของแอคเคาท์นี้
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Account Message Timeline */}
+                  {loadingAccountMessages ? (
+                    <div className="surface-panel rounded-2xl p-8 text-center text-sm text-slate-400">
+                      กำลังโหลดข้อความของแอคเคาท์นี้...
+                    </div>
+                  ) : accountMessages.length === 0 ? (
+                    <div className="surface-panel rounded-2xl p-8 text-center text-sm text-slate-400">
+                      ไม่พบข้อความของแอคเคาท์นี้ในตัวกรองปัจจุบัน
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {accountMessages.map((msg) => {
+                        const zone = ZONE_MAP[msg.zone_id];
+                        const isBusy = updatingId === msg.id;
+                        const roomLabel =
+                          msg.sub_block && msg.sub_block !== msg.zone_id
+                            ? `${msg.zone_id} / ${msg.sub_block}`
+                            : zone && zone.blocks.length > 1
+                              ? `โซนใหญ่ ${msg.zone_id}`
+                              : msg.zone_id;
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`surface-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                              msg.is_hidden ? 'opacity-65 border-rose-500/35' : ''
+                            }`}
+                          >
+                            <div className="space-y-1.5 min-w-0 flex-1">
+                              <div className="flex items-center flex-wrap gap-2 text-xs">
+                                <span
+                                  className="px-2 py-0.5 rounded-md font-display font-bold text-[11px]"
+                                  style={{
+                                    backgroundColor: zone?.color ?? '#64748B',
+                                    color: zone?.textColor ?? '#0B1221',
+                                  }}
+                                >
+                                  {roomLabel}
+                                </span>
+                                <span className="font-semibold text-white">{msg.nickname}</span>
+                                <span className="text-slate-400 text-[11px] tabular-nums">
+                                  {formatThaiDateTime(msg.created_at)}
+                                  {msg.edited_at ? ' (แก้ไขแล้ว)' : ''}
+                                </span>
+                                {msg.report_count > 0 && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/30 text-[11px] font-semibold text-rose-200 tabular-nums">
+                                    <Flag className="w-3 h-3" aria-hidden="true" />
+                                    รายงาน {msg.report_count} ครั้ง
+                                  </span>
+                                )}
+                                {msg.deleted_by_author && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-950/70 border border-amber-500/30 text-[11px] text-amber-200">
+                                    ผู้ส่งลบเอง
+                                  </span>
+                                )}
+                                {msg.is_hidden && !msg.deleted_by_author && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] text-slate-300">
+                                    <EyeOff className="w-3 h-3" aria-hidden="true" />
+                                    ถูกซ่อนแล้ว
+                                  </span>
+                                )}
+                              </div>
+
+                              {(msg.reply_to_nickname || msg.reply_to_preview) && (
+                                <div className="px-2.5 py-1.5 rounded-lg bg-[#09101E] border-l-2 border-slate-600 text-[11px] text-slate-400">
+                                  <span className="inline-flex items-center gap-1 font-semibold text-slate-300">
+                                    <Reply className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                    ตอบกลับ {msg.reply_to_nickname || 'ข้อความก่อนหน้า'}
+                                  </span>
+                                  {msg.reply_to_preview && (
+                                    <p className="truncate mt-0.5">{msg.reply_to_preview}</p>
+                                  )}
+                                </div>
+                              )}
+
+                              <p className="text-sm text-slate-100 break-words whitespace-pre-wrap">
+                                {msg.content}
+                              </p>
+
+                              {msg.report_reasons && msg.report_reasons.length > 0 && (
+                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                  {msg.report_reasons.map((r, idx) => (
+                                    <span
+                                      key={`${msg.id}-ar-${idx}`}
+                                      className="px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/25 text-[11px] text-rose-200"
+                                    >
+                                      {r}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="shrink-0 flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleToggleHidden(msg)}
+                                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition border disabled:opacity-50 ${
+                                  msg.is_hidden
+                                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/35 text-emerald-200'
+                                    : 'bg-rose-500/20 hover:bg-rose-500/30 border-rose-400/40 text-rose-200'
+                                }`}
+                              >
+                                {msg.is_hidden ? (
+                                  <>
+                                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                                    กู้คืนข้อความ
+                                  </>
+                                ) : (
+                                  <>
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    ซ่อนข้อความ (ลบ)
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="surface-panel rounded-2xl p-10 text-center space-y-1">
+                  <p className="font-display font-semibold text-base text-white">
+                    {accounts.length === 0
+                      ? 'ยังไม่มีแอคเคาท์ที่พิมพ์ข้อความในแชท'
+                      : 'เลือกแอคเคาท์ด้านซ้ายเพื่อดูข้อความทั้งหมด'}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    ระบบจะแสดงเฉพาะแอคเคาท์ที่มีการส่งข้อความลงช่องแชทแล้วเท่านั้น
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-2.5">
+            {loading ? (
+              <div className="surface-panel rounded-2xl p-8 text-center text-sm text-slate-400">
+                กำลังโหลดข้อมูล...
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="surface-panel rounded-2xl p-10 text-center space-y-1">
+                <p className="font-display font-semibold text-base text-white">
+                  {tab === 'reported'
+                    ? 'ไม่มีข้อความที่ถูกรายงานในขณะนี้'
+                    : 'ไม่พบข้อความในเงื่อนไขที่เลือก'}
+                </p>
+                <p className="text-xs text-slate-400">ทุกห้องแชทสงบเรียบร้อยดี</p>
+              </div>
+            ) : (
+              rows.map((msg) => {
+                const zone = ZONE_MAP[msg.zone_id];
+                const isBusy = updatingId === msg.id;
+                return (
+                  <div
+                    key={msg.id}
+                    className={`surface-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      msg.is_hidden ? 'opacity-65 border-rose-500/35' : ''
+                    }`}
+                  >
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex items-center flex-wrap gap-2 text-xs">
+                        <span
+                          className="px-2 py-0.5 rounded-md font-display font-bold text-[11px]"
+                          style={{
+                            backgroundColor: zone?.color ?? '#64748B',
+                            color: zone?.textColor ?? '#0B1221',
+                          }}
+                        >
+                          {msg.zone_id}
+                          {msg.sub_block && msg.sub_block !== msg.zone_id ? ` / ${msg.sub_block}` : ''}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => handleInspectAccount(msg.client_id)}
+                          title="ดูข้อความทั้งหมดของแอคเคาท์นี้"
+                          className="inline-flex items-center gap-1 font-semibold text-white hover:text-[#7EC8E3] hover:underline transition"
+                        >
+                          <span>{msg.nickname}</span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            ({shortenClientId(msg.client_id)})
+                          </span>
+                        </button>
+                        <span className="text-slate-400 text-[11px] tabular-nums">
+                          {formatThaiTimestamp(msg.created_at)}
+                        </span>
+                        {msg.report_count > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/30 text-[11px] font-semibold text-rose-200 tabular-nums">
+                            <Flag className="w-3 h-3" aria-hidden="true" />
+                            รายงาน {msg.report_count} ครั้ง
+                          </span>
+                        )}
+                        {msg.is_hidden && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] text-slate-300">
+                            <EyeOff className="w-3 h-3" aria-hidden="true" />
+                            ถูกซ่อนแล้ว
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-sm text-slate-100 break-words whitespace-pre-wrap">
+                        {msg.content}
+                      </p>
+
+                      {msg.report_reasons && msg.report_reasons.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {msg.report_reasons.map((r, idx) => (
+                            <span
+                              key={`${msg.id}-r-${idx}`}
+                              className="px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/25 text-[11px] text-rose-200"
+                            >
+                              {r}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
 
-                    <p className="text-sm text-slate-100 break-words whitespace-pre-wrap">
-                      {msg.content}
-                    </p>
-
-                    {msg.report_reasons && msg.report_reasons.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-0.5">
-                        {msg.report_reasons.map((r, idx) => (
-                          <span
-                            key={`${msg.id}-r-${idx}`}
-                            className="px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/25 text-[11px] text-rose-200"
-                          >
-                            {r}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="shrink-0 flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleToggleHidden(msg)}
+                        className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition border disabled:opacity-50 ${
+                          msg.is_hidden
+                            ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/35 text-emerald-200'
+                            : 'bg-rose-500/20 hover:bg-rose-500/30 border-rose-400/40 text-rose-200'
+                        }`}
+                      >
+                        {msg.is_hidden ? (
+                          <>
+                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                            กู้คืนข้อความ
+                          </>
+                        ) : (
+                          <>
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            ซ่อนข้อความ (ลบ)
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="shrink-0 flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleToggleHidden(msg)}
-                      className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition border disabled:opacity-50 ${
-                        msg.is_hidden
-                          ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/35 text-emerald-200'
-                          : 'bg-rose-500/20 hover:bg-rose-500/30 border-rose-400/40 text-rose-200'
-                      }`}
-                    >
-                      {msg.is_hidden ? (
-                        <>
-                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                          กู้คืนข้อความ
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          ซ่อนข้อความ (ลบ)
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+                );
+              })
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

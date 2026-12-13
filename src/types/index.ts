@@ -119,6 +119,20 @@ export interface AdminAnalytics {
   zone_breakdown: ZoneAnalyticsStat[];
 }
 
+export interface AdminChatAccount {
+  client_id: string;
+  latest_nickname: string;
+  avatar_color: string;
+  nicknames: string[];
+  zones: MajorZoneId[];
+  message_count: number;
+  visible_count: number;
+  hidden_count: number;
+  reported_count: number;
+  first_message_at: string;
+  last_message_at: string;
+}
+
 export type ZoneActivityMap = Record<MajorZoneId, ZoneActivityStats>;
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'offline';

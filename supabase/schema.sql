@@ -981,6 +981,146 @@ GRANT EXECUTE ON FUNCTION public.admin_list_messages(text, boolean, text, intege
 REVOKE ALL ON FUNCTION public.admin_set_message_hidden(text, uuid, boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_set_message_hidden(text, uuid, boolean) TO anon, authenticated;
 
+-- Admin: List accounts that have posted at least 1 message in chat
+CREATE OR REPLACE FUNCTION public.admin_list_chat_accounts(
+  p_passcode text,
+  p_zone_id text DEFAULT NULL
+)
+RETURNS TABLE (
+  client_id text,
+  latest_nickname text,
+  avatar_color text,
+  nicknames text[],
+  zones text[],
+  message_count bigint,
+  visible_count bigint,
+  hidden_count bigint,
+  reported_count bigint,
+  first_message_at timestamptz,
+  last_message_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_zone text;
+BEGIN
+  PERFORM public.private_verify_admin(p_passcode);
+
+  v_zone := NULLIF(upper(btrim(COALESCE(p_zone_id, ''))), '');
+
+  RETURN QUERY
+  SELECT
+    m.client_id,
+    (array_agg(m.nickname ORDER BY m.created_at DESC))[1] AS latest_nickname,
+    (array_agg(m.avatar_color ORDER BY m.created_at DESC))[1] AS avatar_color,
+    ARRAY(
+      SELECT DISTINCT n.nickname
+      FROM public.messages n
+      WHERE n.client_id = m.client_id
+        AND (v_zone IS NULL OR n.zone_id = v_zone)
+    ) AS nicknames,
+    ARRAY(
+      SELECT DISTINCT z.zone_id
+      FROM public.messages z
+      WHERE z.client_id = m.client_id
+        AND (v_zone IS NULL OR z.zone_id = v_zone)
+      ORDER BY z.zone_id ASC
+    ) AS zones,
+    COUNT(*)::bigint AS message_count,
+    COUNT(*) FILTER (WHERE NOT m.is_hidden)::bigint AS visible_count,
+    COUNT(*) FILTER (WHERE m.is_hidden)::bigint AS hidden_count,
+    COUNT(*) FILTER (WHERE m.report_count > 0)::bigint AS reported_count,
+    MIN(m.created_at) AS first_message_at,
+    MAX(m.created_at) AS last_message_at
+  FROM public.messages m
+  WHERE v_zone IS NULL OR m.zone_id = v_zone
+  GROUP BY m.client_id
+  ORDER BY MAX(m.created_at) DESC
+  LIMIT 500;
+END;
+$$;
+
+-- Admin: List all messages sent by a specific account (client_id)
+CREATE OR REPLACE FUNCTION public.admin_list_account_messages(
+  p_passcode text,
+  p_client_id text,
+  p_zone_id text DEFAULT NULL,
+  p_limit integer DEFAULT 200
+)
+RETURNS TABLE (
+  id uuid,
+  zone_id text,
+  sub_block text,
+  client_id text,
+  nickname text,
+  avatar_color text,
+  content text,
+  reply_to_id uuid,
+  reply_to_nickname text,
+  reply_to_preview text,
+  edited_at timestamptz,
+  deleted_by_author boolean,
+  report_count integer,
+  is_hidden boolean,
+  created_at timestamptz,
+  report_reasons text[]
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_client_id text;
+  v_zone text;
+BEGIN
+  PERFORM public.private_verify_admin(p_passcode);
+
+  v_client_id := btrim(COALESCE(p_client_id, ''));
+  IF v_client_id = '' THEN
+    RETURN;
+  END IF;
+
+  v_zone := NULLIF(upper(btrim(COALESCE(p_zone_id, ''))), '');
+
+  RETURN QUERY
+  SELECT
+    m.id,
+    m.zone_id,
+    m.sub_block,
+    m.client_id,
+    m.nickname,
+    m.avatar_color,
+    m.content,
+    m.reply_to_id,
+    m.reply_to_nickname,
+    m.reply_to_preview,
+    m.edited_at,
+    m.deleted_by_author,
+    m.report_count,
+    m.is_hidden,
+    m.created_at,
+    COALESCE(
+      (SELECT array_agg(r.reason ORDER BY r.created_at DESC)
+       FROM public.message_reports r
+       WHERE r.message_id = m.id),
+      ARRAY[]::text[]
+    ) AS report_reasons
+  FROM public.messages m
+  WHERE m.client_id = v_client_id
+    AND (v_zone IS NULL OR m.zone_id = v_zone)
+  ORDER BY m.created_at DESC
+  LIMIT LEAST(GREATEST(COALESCE(p_limit, 200), 1), 500);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_list_chat_accounts(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_list_chat_accounts(text, text) TO anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_list_account_messages(text, text, text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_list_account_messages(text, text, text, integer) TO anon, authenticated;
+
 -- ----------------------------------------------------------------------------
 -- 10. SUPABASE REALTIME SETUP
 -- ----------------------------------------------------------------------------
