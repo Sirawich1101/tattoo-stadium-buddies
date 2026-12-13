@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    accent-color: #fcd36a;
+    caret-color: #fcd36a;
+    --surface-base: #09101e;
+    --surface-panel: #0e1729;
+    --surface-elevated: #142038;
+  }
+
+  html,
+  body {
+    font-family: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+    background-color: #09101e;
+    color: #f1f5f9;
+    overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Kanit', 'IBM Plex Sans Thai', sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid #fcd36a;
+    outline-offset: 2px;
+  }
+}
+
+/* Starry night stadium sky + subtle warm corner floodlights */
+.stadium-bg {
+  position: relative;
+  background:
+    radial-gradient(ellipse 55% 38% at 10% 102%, rgba(252, 211, 106, 0.14) 0%, rgba(245, 169, 127, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse 55% 38% at 90% 102%, rgba(252, 211, 106, 0.15) 0%, rgba(126, 200, 227, 0.05) 45%, transparent 72%),
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(30, 58, 138, 0.2) 0%, transparent 65%),
+    linear-gradient(180deg, #09101e 0%, #0c1425 52%, #0f182a 100%);
+}
+
+.starfield-layer {
+  background-image:
+    radial-gradient(1.2px 1.2px at 18px 28px, rgba(255, 255, 255, 0.52), transparent),
+    radial-gradient(1px 1px at 92px 64px, rgba(255, 255, 255, 0.34), transparent),
+    radial-gradient(1.5px 1.5px at 168px 22px, rgba(252, 211, 106, 0.42), transparent),
+    radial-gradient(1px 1px at 220px 110px, rgba(255, 255, 255, 0.38), transparent),
+    radial-gradient(1.2px 1.2px at 56px 148px, rgba(126, 200, 227, 0.38), transparent),
+    radial-gradient(1px 1px at 275px 52px, rgba(255, 255, 255, 0.28), transparent),
+    radial-gradient(1.3px 1.3px at 134px 186px, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 296px 170px, rgba(252, 211, 106, 0.32), transparent);
+  background-size: 320px 220px;
+}
+
+/* Matte concert-night layout surfaces */
+.surface-panel {
+  background-color: #0e1729;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.surface-elevated {
+  background-color: #142038;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+/* Floating overlay surface (reserved for map hover tooltip only) */
+.overlay-surface {
+  background: rgba(14, 23, 41, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+/* Keyboard focus indicators for interactive SVG stadium blocks & badges */
+.stadium-block:focus-visible {
+  outline: none;
+}
+
+.stadium-block:focus-visible path {
+  stroke: #ffffff;
+  stroke-width: 2.8;
+  fill-opacity: 1;
+}
+
+.stadium-badge:focus-visible {
+  outline: none;
+}
+
+.stadium-badge:focus-visible rect {
+  stroke: #fcd36a;
+  stroke-width: 2;
+}
+
+/* Subtle custom scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+/* Hide scrollbars cleanly for horizontal pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Global reduced-motion respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

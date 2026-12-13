@@ -1,0 +1,138 @@
+import React, { useEffect, useRef } from 'react';
+import { Clock, EyeOff, ShieldAlert, Users } from 'lucide-react';
+
+interface WelcomeModalProps {
+  open: boolean;
+  onAccept: () => void;
+}
+
+export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const acceptBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Mandatory gate: block Escape from closing and trap Tab inside modal
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        acceptBtnRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus();
+      }
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[80] bg-[#070C17]/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="entry-gate-title"
+        aria-describedby="entry-gate-desc"
+        tabIndex={-1}
+        className="w-full max-w-md rounded-2xl bg-[#0E1729] border border-slate-700/80 shadow-2xl overflow-hidden animate-fade-in motion-reduce:animate-none my-auto"
+      >
+        {/* 3px 5-tier concert wristband stripe */}
+        <div className="grid grid-cols-5 h-[3px]" aria-hidden="true">
+          <span className="bg-[#FCD36A]" />
+          <span className="bg-[#7EC8E3]" />
+          <span className="bg-[#F5A97F]" />
+          <span className="bg-[#76C7A3]" />
+          <span className="bg-[#D96B6B]" />
+        </div>
+
+        <div className="p-5 sm:p-6 space-y-5">
+          {/* Header */}
+          <div>
+            <p className="text-xs font-medium text-[#FCD36A]">
+              เว็บแฟนเมด กาลครั้ง 6 ราชมังคลากีฬาสถาน
+            </p>
+            <h2
+              id="entry-gate-title"
+              className="font-display font-bold text-2xl text-white mt-1 leading-tight"
+            >
+              ก่อนเข้าหาเพื่อนไป TATTOO STADIUM
+            </h2>
+            <p
+              id="entry-gate-desc"
+              className="text-sm text-slate-300 leading-relaxed mt-1.5"
+            >
+              ไปคอนฯ คนเดียวไม่ต้องเหงา แวะทักเพื่อนโซนเดียวกันไว้ก่อนได้เลย แต่ขอฝากกติกากันไว้ 4 ข้อสั้นๆ นะ
+            </p>
+          </div>
+
+          {/* 4 Mandatory Rules — flat divided list, zero nested cards */}
+          <ul className="divide-y divide-slate-800/90 border-y border-slate-800/90">
+            <li className="py-3 flex items-start gap-3">
+              <Users className="w-4 h-4 text-[#7EC8E3] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5 text-sm leading-relaxed">
+                <p className="font-semibold text-white">เว็บแฟนเมด ไม่ใช่ของผู้จัดงาน</p>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  แฟนเพลงทำกันเองเพื่อชวนคุยหาเพื่อนไปราชมังฯ ไม่เกี่ยวข้องกับวง ค่าย หรือผู้จัดคอนเสิร์ต
+                </p>
+              </div>
+            </li>
+
+            <li className="py-3 flex items-start gap-3">
+              <EyeOff className="w-4 h-4 text-[#76C7A3] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5 text-sm leading-relaxed">
+                <p className="font-semibold text-white">ไม่ต้องล็อกอิน ไม่เก็บชื่อจริงและข้อมูลส่วนตัว</p>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  สุ่มชื่อเล่นเข้าคุยได้ทันที ไม่ต้องสมัครสมาชิก ไม่เก็บชื่อจริง อีเมล หรือข้อมูลระบุตัวตน (ตั้งชื่อเล่นเองได้ในเครื่อง)
+                </p>
+              </div>
+            </li>
+
+            <li className="py-3 flex items-start gap-3">
+              <ShieldAlert className="w-4 h-4 text-[#D96B6B] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5 text-sm leading-relaxed">
+                <p className="font-semibold text-white">ห้ามซื้อ-ขายบัตรทุกกรณี</p>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  งดโพสต์ขาย ปล่อย แลกบัตร หรือโอนเงินผ่านแชทเด็ดขาด ระวังมิจฉาชีพ ระบบบล็อกลิงก์อัตโนมัติ
+                </p>
+              </div>
+            </li>
+
+            <li className="py-3 flex items-start gap-3">
+              <Clock className="w-4 h-4 text-[#FCD36A] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5 text-sm leading-relaxed">
+                <p className="font-semibold text-white">ปิดพักเว็บหลักหลังจบคอนเสิร์ต 19 ธ.ค. 2569</p>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  เว็บนี้เปิดใช้งานเฉพาะช่วงก่อนและวันงานคอนเสิร์ต หลังจบวันที่ 19 ธันวาคม 2569 จะปิดพักการใช้งานหน้าเว็บหลักชั่วคราว
+                </p>
+              </div>
+            </li>
+          </ul>
+
+          {/* Mandatory Primary CTA */}
+          <button
+            ref={acceptBtnRef}
+            type="button"
+            onClick={onAccept}
+            className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#FCD36A] text-[#0B1221] font-display font-bold text-base hover:brightness-105 active:scale-[0.99] transition"
+          >
+            ตกลง / เริ่มใช้งาน
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
