@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, MapPin, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import { ConcertInfoModal } from './components/ConcertInfoModal';
+import { GlobalFeed } from './components/GlobalFeed';
 import { Header } from './components/Header';
 import { NicknameModal } from './components/NicknameModal';
 import { QuickZonePicker } from './components/QuickZonePicker';
@@ -443,6 +444,8 @@ export function App() {
                 onToggleTierFilter={setActiveTierFilter}
                 onOpenConcertInfo={handleOpenConcertInfo}
               />
+
+              <GlobalFeed onSelectBlock={handleSelectBlock} onToast={pushToast} />
             </div>
 
             {/* Right Column: Chat Room (Desktop docked / Mobile full-screen sheet) */}

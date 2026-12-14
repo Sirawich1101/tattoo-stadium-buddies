@@ -50,6 +50,17 @@ export interface ReplyTarget {
   preview: string;
 }
 
+export type MessageType = 'chat' | 'buddy_card';
+
+export type ContactPlatform = 'instagram' | 'x' | 'line';
+
+export interface BuddyCardInput {
+  contactPlatform: ContactPlatform;
+  contactHandle: string;
+  note: string;
+  subBlock: string | null;
+}
+
 export interface ChatMessage {
   id: string;
   zone_id: MajorZoneId;
@@ -58,6 +69,9 @@ export interface ChatMessage {
   nickname: string;
   avatar_color: string;
   content: string;
+  message_type?: MessageType;
+  contact_platform?: ContactPlatform | null;
+  contact_handle?: string | null;
   reply_to_id?: string | null;
   reply_to_nickname?: string | null;
   reply_to_preview?: string | null;

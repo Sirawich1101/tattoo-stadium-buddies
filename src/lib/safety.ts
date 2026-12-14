@@ -1,6 +1,17 @@
+import { ContactPlatform } from '../types';
+
 export const MAX_MESSAGE_LENGTH = 300;
+export const MAX_BUDDY_NOTE_LENGTH = 200;
 export const MAX_NICKNAME_LENGTH = 20;
 export const SEND_COOLDOWN_SECONDS = 4;
+export const CONTACT_HANDLE_REGEX = /^[a-zA-Z0-9._-]{1,35}$/;
+
+export const QUICK_CHAT_CHIPS: readonly string[] = [
+  'ไปคนเดียว หาเพื่อนเข้าโซน',
+  'นัดเจอก่อนเข้าสนาม',
+  'หาเพื่อนแชร์รถกลับ',
+  'มีใครอยู่บล็อกนี้บ้าง',
+];
 
 export const LINK_BLOCKED_ERROR =
   'ไม่อนุญาตให้ส่งลิงก์หรือช่องทางโอนเงินในแชท เพื่อป้องกันมิจฉาชีพและเว็บพนัน';
@@ -236,6 +247,120 @@ export function formatThaiTimestamp(isoString: string): string {
   const isSameDay = bkkDateFmt.format(date) === bkkDateFmt.format(now);
   const timeStr = `${bkkTimeFmt.format(date)} น.`;
   return isSameDay ? timeStr : `${bkkDateFmt.format(date)} ${timeStr}`;
+}
+
+export function sanitizeContactHandle(raw: string): string {
+  return raw.trim().replace(/^@+/, '').trim();
+}
+
+export function validateContactHandle(raw: string): {
+  valid: boolean;
+  error?: string;
+  cleaned: string;
+} {
+  const cleaned = sanitizeContactHandle(raw);
+  if (!cleaned) {
+    return { valid: false, error: 'กรุณากรอก Username หรือ ID ก่อนแปะการ์ด', cleaned };
+  }
+  if (!CONTACT_HANDLE_REGEX.test(cleaned)) {
+    return {
+      valid: false,
+      error: 'ID ต้องเป็นตัวอักษรอังกฤษ ตัวเลข จุด (.) ขีดล่าง (_) หรือขีดกลาง (-) ไม่เกิน 35 ตัว และห้ามใส่ลิงก์',
+      cleaned,
+    };
+  }
+  if (containsBlockedLink(cleaned) || containsSensitivePaymentOrPhone(cleaned)) {
+    return {
+      valid: false,
+      error: 'ไม่อนุญาตให้ใส่ลิงก์ เว็บไซต์ หรือเบอร์โทรในช่อง ID',
+      cleaned,
+    };
+  }
+  return { valid: true, cleaned };
+}
+
+export function validateBuddyCardNote(rawText: string): {
+  valid: boolean;
+  error?: string;
+  cleaned: string;
+} {
+  const cleaned = rawText.trim();
+  if (!cleaned) {
+    return { valid: false, error: 'กรุณาพิมพ์ข้อความแนะนำตัวสั้นๆ ก่อนแปะการ์ด', cleaned };
+  }
+  if (cleaned.length > MAX_BUDDY_NOTE_LENGTH) {
+    return {
+      valid: false,
+      error: `ข้อความในการ์ดต้องไม่เกิน ${MAX_BUDDY_NOTE_LENGTH} ตัวอักษร`,
+      cleaned,
+    };
+  }
+  if (containsBlockedLink(cleaned)) {
+    return { valid: false, error: LINK_BLOCKED_ERROR, cleaned };
+  }
+  if (containsSensitivePaymentOrPhone(cleaned)) {
+    return { valid: false, error: PAYMENT_OR_PHONE_BLOCKED_ERROR, cleaned };
+  }
+  return { valid: true, cleaned };
+}
+
+export function buildSafeContactUrl(platform: ContactPlatform, rawHandle: string): string | null {
+  const cleaned = sanitizeContactHandle(rawHandle);
+  if (!CONTACT_HANDLE_REGEX.test(cleaned)) return null;
+  if (platform === 'instagram') return `https://instagram.com/${cleaned}`;
+  if (platform === 'x') return `https://x.com/${cleaned}`;
+  return null;
+}
+
+export function formatContactDisplay(platform: ContactPlatform, rawHandle: string): string {
+  const cleaned = sanitizeContactHandle(rawHandle);
+  if (platform === 'instagram') return `IG: @${cleaned}`;
+  if (platform === 'x') return `X: @${cleaned}`;
+  return `LINE ID: ${cleaned}`;
+}
+
+export function formatThaiRelativeTime(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 60) return 'เมื่อสักครู่';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} นาทีที่แล้ว`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} ชั่วโมงที่แล้ว`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return 'เมื่อวาน';
+  if (diffDay < 7) return `${diffDay} วันที่แล้ว`;
+  return formatThaiTimestamp(isoString);
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to execCommand fallback
+  }
+  try {
+    if (typeof document !== 'undefined') {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(el);
+      return ok;
+    }
+  } catch {
+    // Ignore clipboard failure
+  }
+  return false;
 }
 
 export function getInitials(nickname: string): string {

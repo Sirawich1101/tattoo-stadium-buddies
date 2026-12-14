@@ -6,6 +6,7 @@ import {
   CalendarDays,
   EyeOff,
   Flag,
+  IdCard,
   Lock,
   LogOut,
   MessageSquare,
@@ -28,7 +29,7 @@ import {
   getDemoReports,
   toggleDemoMessageHidden,
 } from '../lib/demoStore';
-import { formatThaiTimestamp, getInitials } from '../lib/safety';
+import { formatContactDisplay, formatThaiTimestamp, getInitials } from '../lib/safety';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   AdminAnalytics,
@@ -37,6 +38,7 @@ import {
   MajorZoneId,
   SitePauseStatus,
 } from '../types';
+import { PlatformIcon } from './BuddyContactBar';
 
 interface AdminMessageRow extends ChatMessage {
   report_reasons?: string[];
@@ -1340,6 +1342,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 {msg.content}
                               </p>
 
+                              {msg.message_type === 'buddy_card' &&
+                                msg.contact_platform &&
+                                msg.contact_handle && (
+                                  <div className="inline-flex items-center flex-wrap gap-1.5 px-2.5 py-1 rounded-lg bg-[#09101E] border border-[#FCD36A]/35 text-[11px] text-slate-100">
+                                    <IdCard className="w-3.5 h-3.5 text-[#FCD36A] shrink-0" aria-hidden="true" />
+                                    <span className="font-semibold text-[#FCD36A]">การ์ดหาเพื่อน</span>
+                                    <PlatformIcon
+                                      platform={msg.contact_platform}
+                                      className="w-3.5 h-3.5 text-slate-300 shrink-0"
+                                    />
+                                    <span className="font-mono font-semibold text-white">
+                                      {formatContactDisplay(
+                                        msg.contact_platform,
+                                        msg.contact_handle
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+
                               {msg.report_reasons && msg.report_reasons.length > 0 && (
                                 <div className="flex flex-wrap gap-1 pt-0.5">
                                   {msg.report_reasons.map((r, idx) => (
@@ -1467,6 +1488,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <p className="text-sm text-slate-100 break-words whitespace-pre-wrap">
                         {msg.content}
                       </p>
+
+                      {msg.message_type === 'buddy_card' &&
+                        msg.contact_platform &&
+                        msg.contact_handle && (
+                          <div className="inline-flex items-center flex-wrap gap-1.5 px-2.5 py-1 rounded-lg bg-[#09101E] border border-[#FCD36A]/35 text-[11px] text-slate-100">
+                            <IdCard className="w-3.5 h-3.5 text-[#FCD36A] shrink-0" aria-hidden="true" />
+                            <span className="font-semibold text-[#FCD36A]">การ์ดหาเพื่อน</span>
+                            <PlatformIcon
+                              platform={msg.contact_platform}
+                              className="w-3.5 h-3.5 text-slate-300 shrink-0"
+                            />
+                            <span className="font-mono font-semibold text-white">
+                              {formatContactDisplay(msg.contact_platform, msg.contact_handle)}
+                            </span>
+                          </div>
+                        )}
 
                       {msg.report_reasons && msg.report_reasons.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-0.5">

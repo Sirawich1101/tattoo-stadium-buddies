@@ -7,9 +7,14 @@ import {
   ZoneActivityMap,
   ZoneRoomCounts,
 } from '../types';
-import { validateChatMessage, validateNickname } from './safety';
+import {
+  validateBuddyCardNote,
+  validateChatMessage,
+  validateContactHandle,
+  validateNickname,
+} from './safety';
 
-const DEMO_MESSAGES_KEY = 'tattoo_stadium_demo_messages_v3';
+const DEMO_MESSAGES_KEY = 'tattoo_stadium_demo_messages_v4';
 const DEMO_REPORTS_KEY = 'tattoo_stadium_demo_reports_v2';
 
 const SEED_NOW = Date.now();
@@ -35,7 +40,10 @@ const SEED_MESSAGES: ChatMessage[] = [
     client_id: 'seed-u2',
     nickname: 'ขาหมูไม่เอาหนัง #48',
     avatar_color: '#7EC8E3',
-    content: 'ไปด้วยคนค่า! ไปคนเดียวเหมือนกัน ทัก IG: @nuafan_a1 มาได้เลยนะ เดี๋ยวตั้งกลุ่มคุยกัน',
+    content: 'ไปคนเดียวเหมือนกันค่า หาเพื่อนยืนรอเข้าหลุม A1 ด้วยกัน เดี๋ยวตั้งกลุ่มคุยกันได้เลย',
+    message_type: 'buddy_card',
+    contact_platform: 'instagram',
+    contact_handle: 'nuafan_a1',
     report_count: 0,
     is_hidden: false,
     created_at: minsAgo(28),
@@ -59,7 +67,10 @@ const SEED_MESSAGES: ChatMessage[] = [
     client_id: 'seed-u4',
     nickname: 'ทีมซ้อมร้องในรถ #82',
     avatar_color: '#7EC8E3',
-    content: 'ยืน B สบายๆ ไม่เบียดมาก ใครอยากตั้งตี้ร้องเพลงดังๆ ท้ายแถวทักมาได้เลย LINE ID: tattoo_b2000',
+    content: 'ยืน B สบายๆ ไม่เบียดมาก ใครอยากตั้งตี้ร้องเพลงดังๆ ท้ายแถวทักมาได้เลยครับ',
+    message_type: 'buddy_card',
+    contact_platform: 'line',
+    contact_handle: 'tattoo_b2000',
     report_count: 0,
     is_hidden: false,
     created_at: minsAgo(19),
@@ -119,7 +130,10 @@ const SEED_MESSAGES: ChatMessage[] = [
     client_id: 'seed-u12',
     nickname: 'แบตสำรองเต็มร้อย #63',
     avatar_color: '#7EC8E3',
-    content: 'ทีมบล็อก W2J แถวกลางมีใครมาคนเดียวบ้างครับ อยากหาเพื่อนช่วยถ่ายรูปก่อนคอนเริ่ม IG: @nua_w2j',
+    content: 'ทีมบล็อก W2J แถวกลางมีใครมาคนเดียวบ้างครับ อยากหาเพื่อนช่วยถ่ายรูปก่อนคอนเริ่ม',
+    message_type: 'buddy_card',
+    contact_platform: 'x',
+    contact_handle: 'nua_w2j',
     report_count: 0,
     is_hidden: false,
     created_at: minsAgo(11),
@@ -281,7 +295,10 @@ function saveDemoReports(reports: MessageReport[]) {
 export function addDemoMessage(
   msg: Omit<ChatMessage, 'id' | 'report_count' | 'is_hidden' | 'created_at'>
 ): ChatMessage {
-  const contentCheck = validateChatMessage(msg.content);
+  const isBuddyCard = msg.message_type === 'buddy_card';
+  const contentCheck = isBuddyCard
+    ? validateBuddyCardNote(msg.content)
+    : validateChatMessage(msg.content);
   if (!contentCheck.valid) {
     throw new Error(contentCheck.error || 'ข้อความไม่ผ่านการตรวจสอบความปลอดภัย');
   }
@@ -290,9 +307,27 @@ export function addDemoMessage(
     throw new Error(nicknameCheck.error || 'ชื่อเล่นไม่ผ่านการตรวจสอบความปลอดภัย');
   }
 
+  let cleanedHandle: string | null = null;
+  let cleanedPlatform = isBuddyCard ? msg.contact_platform ?? null : null;
+  if (isBuddyCard) {
+    if (cleanedPlatform !== 'instagram' && cleanedPlatform !== 'x' && cleanedPlatform !== 'line') {
+      throw new Error('กรุณาเลือกช่องทางติดต่อ (IG / X / LINE)');
+    }
+    const handleCheck = validateContactHandle(msg.contact_handle ?? '');
+    if (!handleCheck.valid) {
+      throw new Error(handleCheck.error || 'รูปแบบ Username / ID ไม่ถูกต้อง');
+    }
+    cleanedHandle = handleCheck.cleaned;
+  } else {
+    cleanedPlatform = null;
+  }
+
   const all = getDemoMessages();
   const created: ChatMessage = {
     ...msg,
+    message_type: isBuddyCard ? 'buddy_card' : 'chat',
+    contact_platform: cleanedPlatform,
+    contact_handle: cleanedHandle,
     nickname: nicknameCheck.cleaned,
     content: contentCheck.cleaned,
     id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,

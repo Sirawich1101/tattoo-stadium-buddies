@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Clock,
   Edit3,
   Flag,
+  IdCard,
   Layers,
   MapPin,
   MessageSquarePlus,
@@ -34,11 +35,21 @@ import {
   formatThaiTimestamp,
   getInitials,
   MAX_MESSAGE_LENGTH,
+  QUICK_CHAT_CHIPS,
   SEND_COOLDOWN_SECONDS,
   validateChatMessage,
 } from '../lib/safety';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { ChatMessage, MajorZoneId, ReplyTarget, ToastMessage, UserIdentity } from '../types';
+import {
+  BuddyCardInput,
+  ChatMessage,
+  MajorZoneId,
+  ReplyTarget,
+  ToastMessage,
+  UserIdentity,
+} from '../types';
+import { BuddyCardModal } from './BuddyCardModal';
+import { BuddyContactBar } from './BuddyContactBar';
 
 interface ZoneChatProps {
   zoneId: MajorZoneId;
@@ -75,6 +86,7 @@ interface MessageRowProps {
   savingEdit: boolean;
   alreadyReported: boolean;
   zoneColor: string;
+  zoneTextColor: string;
   onReply: (msg: ChatMessage) => void;
   onStartEdit: (msg: ChatMessage) => void;
   onChangeEditDraft: (text: string) => void;
@@ -83,6 +95,7 @@ interface MessageRowProps {
   onRequestDelete: (msg: ChatMessage) => void;
   onJumpToMessage: (messageId: string) => void;
   onRequestReport: (msg: ChatMessage) => void;
+  onCopiedContact: (text: string) => void;
 }
 
 const MessageRow: React.FC<MessageRowProps> = React.memo(
@@ -95,6 +108,7 @@ const MessageRow: React.FC<MessageRowProps> = React.memo(
     savingEdit,
     alreadyReported,
     zoneColor,
+    zoneTextColor,
     onReply,
     onStartEdit,
     onChangeEditDraft,
@@ -103,8 +117,192 @@ const MessageRow: React.FC<MessageRowProps> = React.memo(
     onRequestDelete,
     onJumpToMessage,
     onRequestReport,
+    onCopiedContact,
   }) => {
     const hasReplyQuote = Boolean(msg.reply_to_nickname || msg.reply_to_preview);
+    const isBuddyCard =
+      msg.message_type === 'buddy_card' &&
+      Boolean(msg.contact_platform) &&
+      Boolean(msg.contact_handle);
+
+    if (isBuddyCard && msg.contact_platform && msg.contact_handle) {
+      const blockLabel = msg.sub_block || msg.zone_id;
+      return (
+        <div
+          data-message-id={msg.id}
+          className={`rounded-2xl bg-[#101C34]/95 border shadow-lg overflow-hidden animate-fade-in motion-reduce:animate-none transition-colors duration-300 ${
+            isHighlighted ? 'ring-2 ring-[#FCD36A]' : ''
+          }`}
+          style={{ borderColor: `${zoneColor}75` }}
+        >
+          {/* Top Zone Tier Accent Bar */}
+          <div className="h-[3px]" style={{ backgroundColor: zoneColor }} aria-hidden="true" />
+
+          <div className="p-3 sm:p-3.5">
+            {/* Card Header: Avatar, Nickname, Badge & Actions */}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-display font-bold shrink-0 select-none"
+                  style={{
+                    backgroundColor: msg.avatar_color || zoneColor,
+                    color: '#0B1221',
+                  }}
+                  aria-hidden="true"
+                >
+                  {getInitials(msg.nickname)}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex items-center flex-wrap gap-1.5">
+                    <span className="text-xs font-semibold text-white truncate">
+                      {msg.nickname}
+                      {isOwn && <span className="text-[11px] text-[#FCD36A] ml-1">(คุณ)</span>}
+                    </span>
+                    <span
+                      className="px-1.5 py-0.5 rounded-md text-[10px] font-display font-bold shrink-0"
+                      style={{ backgroundColor: zoneColor, color: zoneTextColor }}
+                    >
+                      {blockLabel}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-[#142038] border border-slate-700/80 text-[10px] font-semibold text-slate-200 shrink-0">
+                      หาเพื่อนร่วมโซน
+                    </span>
+                  </div>
+                  <span className="block text-[11px] text-slate-400 tabular-nums mt-0.5">
+                    {formatThaiTimestamp(msg.created_at)}
+                    {msg.edited_at ? ' (แก้ไขแล้ว)' : ''}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onReply(msg)}
+                  title={`ตอบกลับ ${msg.nickname}`}
+                  aria-label={`ตอบกลับการ์ดของ ${msg.nickname}`}
+                  className="min-w-[30px] min-h-[30px] p-1.5 inline-flex items-center justify-center rounded-lg text-slate-400 opacity-80 hover:opacity-100 focus-visible:opacity-100 hover:text-[#FCD36A] hover:bg-[#FCD36A]/10 transition"
+                >
+                  <Reply className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                {isOwn ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onStartEdit(msg)}
+                      title="แก้ไขข้อความในการ์ด"
+                      aria-label="แก้ไขข้อความในการ์ดของคุณ"
+                      className="min-w-[30px] min-h-[30px] p-1.5 inline-flex items-center justify-center rounded-lg text-slate-400 opacity-80 hover:opacity-100 focus-visible:opacity-100 hover:text-[#7EC8E3] hover:bg-[#7EC8E3]/10 transition"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRequestDelete(msg)}
+                      title="ลบการ์ดนี้"
+                      aria-label="ลบการ์ดของคุณ"
+                      className="min-w-[30px] min-h-[30px] p-1.5 inline-flex items-center justify-center rounded-lg text-slate-400 opacity-80 hover:opacity-100 focus-visible:opacity-100 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={alreadyReported}
+                    onClick={() => onRequestReport(msg)}
+                    title={alreadyReported ? 'คุณรายงานการ์ดนี้แล้ว' : 'รายงานการ์ดไม่เหมาะสม'}
+                    aria-label={
+                      alreadyReported
+                        ? 'รายงานการ์ดนี้แล้ว'
+                        : `รายงานการ์ดของ ${msg.nickname}`
+                    }
+                    className={`min-w-[30px] min-h-[30px] p-1.5 inline-flex items-center justify-center rounded-lg transition ${
+                      alreadyReported
+                        ? 'text-rose-400/50 cursor-default'
+                        : 'text-slate-400 opacity-70 hover:opacity-100 focus-visible:opacity-100 hover:text-rose-400 hover:bg-rose-500/10'
+                    }`}
+                  >
+                    <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Card Note (or Inline Edit Box) */}
+            {isEditing ? (
+              <div className="mt-2.5 p-2.5 rounded-xl bg-[#09101E] border border-[#FCD36A]/60 space-y-2">
+                <label htmlFor={`edit-msg-${msg.id}`} className="sr-only">
+                  แก้ไขข้อความในการ์ดของคุณ
+                </label>
+                <textarea
+                  id={`edit-msg-${msg.id}`}
+                  aria-label="แก้ไขข้อความในการ์ดของคุณ"
+                  rows={2}
+                  maxLength={200}
+                  value={editDraft}
+                  autoFocus
+                  onChange={(e) => onChangeEditDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      onCancelEdit();
+                      return;
+                    }
+                    if (
+                      e.key === 'Enter' &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing &&
+                      e.keyCode !== 229
+                    ) {
+                      e.preventDefault();
+                      onSaveEdit();
+                    }
+                  }}
+                  className="w-full resize-none px-3 py-2 rounded-lg bg-[#0E1729] border border-slate-700/80 text-base sm:text-sm text-white touch-auto focus-visible:outline-none focus-visible:border-[#FCD36A]"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-400 tabular-nums">
+                    {editDraft.length}/200
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={savingEdit}
+                      onClick={onCancelEdit}
+                      className="px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:bg-slate-800 transition"
+                    >
+                      ยกเลิก
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEdit || !editDraft.trim()}
+                      onClick={onSaveEdit}
+                      className="px-3 py-1 rounded-lg bg-[#FCD36A] text-[#0B1221] font-display font-bold text-xs hover:brightness-105 transition disabled:opacity-50"
+                    >
+                      {savingEdit ? 'กำลังบันทึก...' : 'บันทึก'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-100 leading-relaxed break-words whitespace-pre-wrap">
+                {msg.content}
+              </p>
+            )}
+
+            {/* Contact Action Bar */}
+            <BuddyContactBar
+              platform={msg.contact_platform}
+              handle={msg.contact_handle}
+              accentColor={zoneColor}
+              onCopied={onCopiedContact}
+            />
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div
@@ -326,12 +524,15 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
     loadOlderMessages,
     retryLoad,
     sendMessage,
+    sendBuddyCard,
     editMessage,
     deleteMessage,
     reportMessage,
   } = useZoneChat({ zoneId, subBlock: activeBlockId, identity });
 
   const [inputText, setInputText] = useState('');
+  const [chatFilter, setChatFilter] = useState<'all' | 'buddy_cards'>('all');
+  const [buddyModalOpen, setBuddyModalOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<ReplyTarget | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
@@ -353,6 +554,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const subBlockSelectRef = useRef<HTMLSelectElement | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const reportDialogRef = useRef<HTMLDivElement | null>(null);
   const reportCloseBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -621,6 +823,60 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
     setDeletingTarget(null);
     setHighlightedMessageId(null);
   }, [zoneId, activeBlockId]);
+
+  // Reset buddy-card filter when switching to a different major zone
+  useEffect(() => {
+    setChatFilter('all');
+    setBuddyModalOpen(false);
+  }, [zoneId]);
+
+  const buddyCardCount = useMemo(
+    () => messages.filter((m) => m.message_type === 'buddy_card').length,
+    [messages]
+  );
+
+  const visibleMessages = useMemo(
+    () =>
+      chatFilter === 'buddy_cards'
+        ? messages.filter((m) => m.message_type === 'buddy_card')
+        : messages,
+    [messages, chatFilter]
+  );
+
+  const handleCopiedContact = useCallback(
+    (text: string) => {
+      onToast('success', text);
+    },
+    [onToast]
+  );
+
+  const handleSubmitBuddyCard = useCallback(
+    async (payload: BuddyCardInput): Promise<{ ok: boolean; error?: string }> => {
+      const result = await sendBuddyCard(payload);
+      if (!result.ok) {
+        return { ok: false, error: result.error };
+      }
+      setLastSendTimestamp(Date.now());
+      setCooldown(SEND_COOLDOWN_SECONDS);
+      if (isMultiBlock && result.postedSubBlock !== undefined && result.postedSubBlock !== activeBlockId) {
+        onChangeActiveBlock(result.postedSubBlock);
+      }
+      onToast('success', 'แปะการ์ดหาเพื่อนเรียบร้อยแล้ว!');
+      return { ok: true };
+    },
+    [sendBuddyCard, isMultiBlock, activeBlockId, onChangeActiveBlock, onToast]
+  );
+
+  const handleQuickChipClick = useCallback((chipText: string) => {
+    setInputText((prev) => {
+      const trimmed = prev.trim();
+      const next = trimmed ? `${trimmed} ${chipText}` : chipText;
+      return next.slice(0, MAX_MESSAGE_LENGTH);
+    });
+    window.requestAnimationFrame(() => {
+      composerInputRef.current?.focus();
+    });
+  }, []);
 
   // Escape closes delete confirmation modal
   useEffect(() => {
@@ -1013,6 +1269,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
               เลือกห้องแชทโซนย่อยใน{zone.name}
             </label>
             <select
+              ref={subBlockSelectRef}
               id="sub-block-room-select"
               aria-label={`เลือกห้องแชทโซนย่อยใน${zone.name}`}
               value=""
@@ -1038,6 +1295,71 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
           </div>
         </div>
       )}
+
+      {/* Room Content Filter Pills: ทั้งหมด / เฉพาะการ์ดหาเพื่อน / เฉพาะบล็อกของฉัน */}
+      <div
+        role="group"
+        aria-label="กรองข้อความในห้องนี้"
+        className="shrink-0 px-3 py-1.5 bg-[#0B1221] border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x"
+      >
+        <button
+          type="button"
+          aria-pressed={chatFilter === 'all'}
+          onClick={() => setChatFilter('all')}
+          className={`min-h-[30px] shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border ${
+            chatFilter === 'all'
+              ? 'bg-[#142038] text-white border-slate-500'
+              : 'bg-[#09101E] text-slate-400 border-slate-800 hover:text-slate-200'
+          }`}
+        >
+          <span>ทั้งหมด</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={chatFilter === 'buddy_cards'}
+          onClick={() => setChatFilter('buddy_cards')}
+          className={`min-h-[30px] shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border tabular-nums ${
+            chatFilter === 'buddy_cards'
+              ? 'border-transparent font-bold'
+              : 'bg-[#09101E] text-slate-300 border-slate-800 hover:text-white hover:border-slate-600'
+          }`}
+          style={
+            chatFilter === 'buddy_cards'
+              ? { backgroundColor: zone.color, color: zone.textColor }
+              : undefined
+          }
+        >
+          <IdCard className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span>เฉพาะการ์ดหาเพื่อน</span>
+          <span className="opacity-80">({buddyCardCount})</span>
+        </button>
+
+        {isMultiBlock && (
+          <button
+            type="button"
+            aria-pressed={isSubBlockRoom}
+            onClick={() => {
+              if (quickSubBlockId) {
+                onChangeActiveBlock(isSubBlockRoom ? null : quickSubBlockId);
+              } else {
+                subBlockSelectRef.current?.focus();
+                onToast('info', `เลือกบล็อกย่อยในโซน ${zone.id} จากเมนูด้านบน`);
+              }
+            }}
+            className={`min-h-[30px] shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border ${
+              isSubBlockRoom
+                ? 'bg-[#142038] text-[#FCD36A] border-[#FCD36A]/50'
+                : 'bg-[#09101E] text-slate-400 border-slate-800 hover:text-slate-200'
+            }`}
+          >
+            <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>
+              {quickSubBlockId ? `เฉพาะบล็อกของฉัน (${quickSubBlockId})` : 'เฉพาะบล็อกของฉัน'}
+            </span>
+          </button>
+        )}
+      </div>
 
       {/* Messages Feed */}
       <div
@@ -1109,43 +1431,63 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
               ลองโหลดใหม่
             </button>
           </div>
-        ) : messages.length === 0 ? (
+        ) : visibleMessages.length === 0 ? (
           <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center px-4 py-10 space-y-3">
             <div className="inline-flex items-center gap-2">
-              <MessageSquarePlus
-                className="w-5 h-5 shrink-0"
-                style={{ color: zone.color }}
-                aria-hidden="true"
-              />
+              {chatFilter === 'buddy_cards' ? (
+                <IdCard className="w-5 h-5 shrink-0" style={{ color: zone.color }} aria-hidden="true" />
+              ) : (
+                <MessageSquarePlus
+                  className="w-5 h-5 shrink-0"
+                  style={{ color: zone.color }}
+                  aria-hidden="true"
+                />
+              )}
               <p className="font-display font-semibold text-base text-white">
-                {isSubBlockRoom
-                  ? `ยังไม่มีข้อความในห้องโซนย่อย ${activeBlockId}`
-                  : isMajorZoneRoom
-                    ? `ยังไม่มีข้อความในห้องโซนใหญ่ ${zone.id}`
-                    : `ยังไม่มีข้อความในห้องโซน ${zone.id}`}
+                {chatFilter === 'buddy_cards'
+                  ? 'ยังไม่มีการ์ดฝากคอนแทคในห้องนี้'
+                  : isSubBlockRoom
+                    ? `ยังไม่มีข้อความในห้องโซนย่อย ${activeBlockId}`
+                    : isMajorZoneRoom
+                      ? `ยังไม่มีข้อความในห้องโซนใหญ่ ${zone.id}`
+                      : `ยังไม่มีข้อความในห้องโซน ${zone.id}`}
               </p>
             </div>
             <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
-              {isSubBlockRoom
-                ? `เริ่มทักทายหาเพื่อนบล็อก ${activeBlockId} คนแรกได้เลย หรือแวะคุยในห้องรวมโซนใหญ่ ${zone.id} ก่อนได้`
-                : isMajorZoneRoom
-                  ? `ห้องนี้รวมแฟนเพลงทุกบล็อกในโซน ${zone.id} ทักทายคนแรกได้เลย หรือเลือกเข้าห้องย่อยเฉพาะบล็อกด้านบน`
-                  : 'เริ่มทักทายหาเพื่อนไปคอนเสิร์ตคนแรกได้เลย แนะนำบอกเวลาที่จะถึงหน้าสนาม'}
+              {chatFilter === 'buddy_cards'
+                ? 'เป็นคนแรกที่แปะการ์ดฝาก IG / X / LINE เพื่อให้เพื่อนร่วมโซนทักมาคุยต่อได้เลย'
+                : isSubBlockRoom
+                  ? `เริ่มทักทายหาเพื่อนบล็อก ${activeBlockId} คนแรกได้เลย หรือแวะคุยในห้องรวมโซนใหญ่ ${zone.id} ก่อนได้`
+                  : isMajorZoneRoom
+                    ? `ห้องนี้รวมแฟนเพลงทุกบล็อกในโซน ${zone.id} ทักทายคนแรกได้เลย หรือเลือกเข้าห้องย่อยเฉพาะบล็อกด้านบน`
+                    : 'เริ่มทักทายหาเพื่อนไปคอนเสิร์ตคนแรกได้เลย แนะนำบอกเวลาที่จะถึงหน้าสนาม'}
             </p>
 
-            {isSubBlockRoom && (
+            {chatFilter === 'buddy_cards' ? (
               <button
                 type="button"
-                onClick={() => onChangeActiveBlock(null)}
-                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-xs font-semibold text-slate-100 transition active:scale-95"
+                onClick={() => setBuddyModalOpen(true)}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-display font-bold text-xs transition hover:brightness-105 active:scale-95"
+                style={{ backgroundColor: zone.color, color: zone.textColor }}
               >
-                <Layers className="w-3.5 h-3.5 text-[#FCD36A]" aria-hidden="true" />
-                ไปห้องแชทโซนใหญ่ {zone.id} ({roomCounts.majorCount})
+                <IdCard className="w-4 h-4 shrink-0" aria-hidden="true" />
+                แปะการ์ดหาเพื่อนคนแรก
               </button>
+            ) : (
+              isSubBlockRoom && (
+                <button
+                  type="button"
+                  onClick={() => onChangeActiveBlock(null)}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-xs font-semibold text-slate-100 transition active:scale-95"
+                >
+                  <Layers className="w-3.5 h-3.5 text-[#FCD36A]" aria-hidden="true" />
+                  ไปห้องแชทโซนใหญ่ {zone.id} ({roomCounts.majorCount})
+                </button>
+              )
             )}
           </div>
         ) : (
-          messages.map((msg) => (
+          visibleMessages.map((msg) => (
             <MessageRow
               key={msg.id}
               msg={msg}
@@ -1156,6 +1498,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
               savingEdit={savingEdit}
               alreadyReported={reportedIds.has(msg.id)}
               zoneColor={zone.color}
+              zoneTextColor={zone.textColor}
               onReply={handleStartReply}
               onStartEdit={handleStartEdit}
               onChangeEditDraft={setEditDraft}
@@ -1164,6 +1507,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
               onRequestDelete={handleRequestDelete}
               onJumpToMessage={handleJumpToMessage}
               onRequestReport={handleRequestReport}
+              onCopiedContact={handleCopiedContact}
             />
           ))
         )}
@@ -1174,13 +1518,13 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
         onSubmit={handleSubmit}
         className="shrink-0 px-3 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] bg-[#0E1729] border-t border-slate-800/90 space-y-1.5"
       >
-        {/* Slim Nickname Switcher */}
-        <div className="flex items-center justify-between gap-2">
+        {/* Slim Nickname Switcher + Prominent Buddy Card CTA */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <button
             type="button"
             onClick={onOpenNicknameModal}
             aria-label={`เปลี่ยนชื่อเล่น ปัจจุบันคือ ${identity.nickname}`}
-            className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition truncate max-w-[75%]"
+            className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition truncate max-w-[160px] sm:max-w-[180px]"
           >
             <span
               className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-display font-bold text-[#0B1221] shrink-0 select-none lg:hidden"
@@ -1193,7 +1537,36 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
             <Edit3 className="w-3 h-3 shrink-0" aria-hidden="true" />
           </button>
 
-          {inputText.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setBuddyModalOpen(true)}
+            className="min-h-[30px] max-w-full inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#142038] hover:bg-[#1B2A47] border text-[11px] font-semibold text-white transition active:scale-95"
+            style={{ borderColor: `${zone.color}85` }}
+          >
+            <IdCard className="w-3.5 h-3.5 shrink-0" style={{ color: zone.color }} aria-hidden="true" />
+            <span className="truncate">แปะการ์ดหาเพื่อน (ฝาก IG / X / LINE)</span>
+          </button>
+        </div>
+
+        {/* Guided Quick Chips (Horizontal Scrollable Row) */}
+        <div
+          aria-label="ข้อความด่วนสำหรับเริ่มบทสนทนา"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x"
+        >
+          {QUICK_CHAT_CHIPS.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => handleQuickChipClick(chip)}
+              className="min-h-[28px] shrink-0 px-2.5 py-1 rounded-full bg-[#09101E] hover:bg-[#142038] border border-slate-700/80 hover:border-slate-500 text-[11px] text-slate-300 hover:text-white transition active:scale-95"
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+
+        {inputText.length > 0 && (
+          <div className="flex justify-end">
             <span
               className={`text-[11px] tabular-nums ${
                 remainingChars <= 30 ? 'text-amber-300 font-semibold' : 'text-slate-400'
@@ -1201,8 +1574,8 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
             >
               {inputText.length}/{MAX_MESSAGE_LENGTH}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Active Reply Preview Bar */}
         {replyingTo && (
@@ -1262,7 +1635,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
                   handleSubmit(e);
                 }
               }}
-              placeholder="พิมพ์ข้อความทักทาย..."
+              placeholder="พิมพ์หาเพื่อน หรือกดแปะการ์ดฝาก IG/LINE ได้เลย..."
               className="w-full min-h-[42px] max-h-24 resize-none px-3.5 py-2.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-sm leading-snug text-white placeholder:text-slate-500/75 touch-auto focus-visible:outline-none focus-visible:border-[#FCD36A] focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
             />
           </div>
@@ -1290,6 +1663,17 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
           </button>
         </div>
       </form>
+
+      {/* Buddy Contact Card Modal */}
+      <BuddyCardModal
+        open={buddyModalOpen}
+        zoneId={zoneId}
+        initialSubBlock={activeBlockId}
+        cooldown={cooldown}
+        sending={sending}
+        onSubmit={handleSubmitBuddyCard}
+        onClose={() => setBuddyModalOpen(false)}
+      />
 
       {/* Delete Own Message Confirmation Dialog */}
       {deletingTarget && (

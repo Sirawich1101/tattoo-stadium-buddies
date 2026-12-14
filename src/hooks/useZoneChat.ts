@@ -11,9 +11,16 @@ import {
   subscribeDemoStore,
 } from '../lib/demoStore';
 import { setLastSendTimestamp } from '../lib/identity';
-import { LINK_BLOCKED_ERROR, validateChatMessage, validateNickname } from '../lib/safety';
+import {
+  LINK_BLOCKED_ERROR,
+  validateBuddyCardNote,
+  validateChatMessage,
+  validateContactHandle,
+  validateNickname,
+} from '../lib/safety';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
+  BuddyCardInput,
   ChatMessage,
   ConnectionStatus,
   MajorZoneId,
@@ -113,6 +120,12 @@ function mapDatabaseError(
   }
   if (combined.includes('CHAT_EXPIRED')) {
     return 'ห้องแชทนี้ปิดรับข้อความแล้ว (หมดเขตหลัง 20 ธ.ค. 2569)';
+  }
+  if (combined.includes('INVALID_CONTACT_HANDLE')) {
+    return 'Username / ID ไม่ถูกต้อง (ใช้ได้เฉพาะอังกฤษ ตัวเลข . _ - ไม่เกิน 35 ตัว และห้ามใส่ลิงก์)';
+  }
+  if (combined.includes('INVALID_CONTACT_PLATFORM')) {
+    return 'กรุณาเลือกช่องทางติดต่อ (IG / X / LINE)';
   }
   if (combined.includes('BLOCKED_CONTENT') || combined.includes('MESSAGES_CONTENT_CHECK')) {
     return LINK_BLOCKED_ERROR;
@@ -899,6 +912,107 @@ export function useZoneChat({ zoneId, subBlock = null, identity }: UseZoneChatOp
     [zoneId, isMultiBlock, effectiveSubBlock, identity, fetchZoneRoomCounts]
   );
 
+  const sendBuddyCard = useCallback(
+    async (
+      payload: BuddyCardInput
+    ): Promise<{ ok: boolean; error?: string; postedSubBlock?: string | null }> => {
+      if (!zoneId) return { ok: false, error: 'กรุณาเลือกโซนก่อนแปะการ์ด' };
+
+      const handleCheck = validateContactHandle(payload.contactHandle);
+      if (!handleCheck.valid) {
+        return { ok: false, error: handleCheck.error || 'รูปแบบ Username / ID ไม่ถูกต้อง' };
+      }
+
+      const noteCheck = validateBuddyCardNote(payload.note);
+      if (!noteCheck.valid) {
+        return { ok: false, error: noteCheck.error || 'ไม่สามารถส่งข้อความได้' };
+      }
+
+      const nicknameCheck = validateNickname(identity.nickname);
+      if (!nicknameCheck.valid) {
+        return { ok: false, error: nicknameCheck.error || 'กรุณาตรวจสอบชื่อเล่นก่อนส่ง' };
+      }
+
+      const zoneConfig = ZONE_MAP[zoneId];
+      const targetSubBlock = isMultiBlock
+        ? payload.subBlock && zoneConfig.blocks.includes(payload.subBlock)
+          ? payload.subBlock
+          : null
+        : zoneConfig.blocks[0];
+
+      setSending(true);
+      try {
+        if (!isSupabaseConfigured || !supabase) {
+          addDemoMessage({
+            zone_id: zoneId,
+            sub_block: targetSubBlock,
+            client_id: identity.clientId,
+            nickname: nicknameCheck.cleaned,
+            avatar_color: identity.avatarColor,
+            content: noteCheck.cleaned,
+            message_type: 'buddy_card',
+            contact_platform: payload.contactPlatform,
+            contact_handle: handleCheck.cleaned,
+          });
+          setLastSendTimestamp();
+          return { ok: true, postedSubBlock: targetSubBlock };
+        }
+
+        const { data, error } = await supabase.rpc('send_chat_message', {
+          p_zone_id: zoneId,
+          p_sub_block: targetSubBlock,
+          p_client_id: identity.clientId,
+          p_nickname: nicknameCheck.cleaned,
+          p_avatar_color: identity.avatarColor,
+          p_content: noteCheck.cleaned,
+          p_reply_to_id: null,
+          p_author_secret: identity.authorSecret,
+          p_message_type: 'buddy_card',
+          p_contact_platform: payload.contactPlatform,
+          p_contact_handle: handleCheck.cleaned,
+        });
+
+        if (error) {
+          return { ok: false, error: mapDatabaseError(error, 'send') };
+        }
+
+        if (data) {
+          const inserted = data as ChatMessage;
+          if (
+            matchesRoom(
+              inserted,
+              activeZoneRef.current,
+              activeIsMultiBlockRef.current,
+              activeSubBlockRef.current
+            )
+          ) {
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === inserted.id)) return prev;
+              const next = [...prev, inserted];
+              if (!oldestTimestampRef.current) {
+                oldestTimestampRef.current = inserted.created_at;
+              }
+              return next;
+            });
+          }
+          void fetchZoneRoomCounts(zoneId);
+        }
+
+        setLastSendTimestamp();
+        return { ok: true, postedSubBlock: targetSubBlock };
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message && !isSupabaseConfigured
+            ? err.message
+            : mapDatabaseError(undefined, 'send');
+        return { ok: false, error: message };
+      } finally {
+        setSending(false);
+      }
+    },
+    [zoneId, isMultiBlock, identity, fetchZoneRoomCounts]
+  );
+
   const reportMessage = useCallback(
     async (messageId: string, reason: string): Promise<{ ok: boolean; error?: string }> => {
       const target = messagesRef.current.find((m) => m.id === messageId);
@@ -1033,6 +1147,7 @@ export function useZoneChat({ zoneId, subBlock = null, identity }: UseZoneChatOp
     loadOlderMessages,
     retryLoad,
     sendMessage,
+    sendBuddyCard,
     editMessage,
     deleteMessage,
     reportMessage,
