@@ -8,9 +8,10 @@ import {
 } from 'lucide-react';
 import { ALL_ZONE_IDS, ZONE_MAP } from '../data/stadiumData';
 import { GlobalFeedTab, useGlobalFeed } from '../hooks/useGlobalFeed';
-import { formatThaiRelativeTime, getInitials } from '../lib/safety';
+import { formatThaiRelativeTime } from '../lib/safety';
 import { MajorZoneId, ToastMessage } from '../types';
 import { BuddyContactBar } from './BuddyContactBar';
+import { ConcertAvatar } from './ConcertAvatar';
 
 interface GlobalFeedProps {
   onSelectBlock: (zoneId: MajorZoneId, blockId: string | null) => void;
@@ -293,16 +294,11 @@ export const GlobalFeed: React.FC<GlobalFeedProps> = React.memo(({ onSelectBlock
                             {zoneBadgeText}
                           </span>
 
-                          <span
-                            className="w-5 h-5 rounded-full inline-flex items-center justify-center text-[9px] font-display font-bold shrink-0 select-none"
-                            style={{
-                              backgroundColor: msg.avatar_color || zoneCfg.color,
-                              color: '#0B1221',
-                            }}
-                            aria-hidden="true"
-                          >
-                            {getInitials(msg.nickname)}
-                          </span>
+                          <ConcertAvatar
+                            seed={msg.client_id}
+                            color={msg.avatar_color || zoneCfg.color}
+                            size="xs"
+                          />
 
                           <span className="text-xs font-semibold text-white truncate max-w-[160px] sm:max-w-[220px]">
                             {msg.nickname}

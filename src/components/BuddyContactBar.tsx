@@ -98,13 +98,13 @@ export const BuddyContactBar: React.FC<BuddyContactBarProps> = ({
 
   return (
     <div
-      className={`mt-2.5 pt-2.5 border-t border-slate-700/70 flex flex-wrap items-center justify-between gap-2 ${
+      className={`mt-2.5 pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2 ${
         compact ? 'text-[11px]' : 'text-xs'
       }`}
     >
       {/* Formatted Handle Pill */}
       <div
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium min-w-0 max-w-full"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium min-w-0 max-w-full"
         style={{ backgroundColor: meta.badgeBg, color: meta.badgeText }}
       >
         <PlatformIcon platform={platform} className="w-3.5 h-3.5 shrink-0" />
@@ -117,7 +117,7 @@ export const BuddyContactBar: React.FC<BuddyContactBarProps> = ({
           type="button"
           onClick={handleCopy}
           aria-label={`${meta.copyLabel} ${cleanHandle}`}
-          className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#09101E] hover:bg-[#1B2A47] border border-slate-700/80 text-slate-100 text-[11px] font-semibold transition active:scale-95"
+          className="min-h-[32px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-slate-100 text-[11px] font-semibold transition active:scale-95"
         >
           {copied ? (
             <>
@@ -138,7 +138,7 @@ export const BuddyContactBar: React.FC<BuddyContactBarProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${meta.openLabel} @${cleanHandle} ในแท็บใหม่`}
-            className="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-display font-bold text-[11px] transition hover:brightness-105 active:scale-95"
+            className="min-h-[32px] inline-flex items-center gap-1 px-3 py-1 rounded-full font-display font-bold text-[11px] transition hover:brightness-105 active:scale-95"
             style={{ backgroundColor: accentColor, color: '#0B1221' }}
           >
             <span>{meta.openLabel}</span>

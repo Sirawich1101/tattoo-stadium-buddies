@@ -239,6 +239,40 @@ const bkkTimeFmt = new Intl.DateTimeFormat('th-TH', {
   hour12: false,
 });
 
+const bkkDayKeyFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bangkok',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function getThaiDayKey(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  return bkkDayKeyFmt.format(date);
+}
+
+export function formatThaiDayDivider(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const now = new Date();
+  const targetKey = bkkDayKeyFmt.format(date);
+  const todayKey = bkkDayKeyFmt.format(now);
+  if (targetKey === todayKey) return 'วันนี้';
+
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  if (targetKey === bkkDayKeyFmt.format(yesterday)) return 'เมื่อวาน';
+
+  return bkkDateFmt.format(date);
+}
+
+export function formatThaiShortTime(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  return bkkTimeFmt.format(date);
+}
+
 export function formatThaiTimestamp(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '';
