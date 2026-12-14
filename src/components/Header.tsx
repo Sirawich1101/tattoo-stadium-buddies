@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, Edit3, RefreshCw, Users, WifiOff } from 'lucide-react';
 import { CONCERT_DATE_ISO } from '../data/stadiumData';
-import { getInitials } from '../lib/safety';
 import { ConnectionStatus, UserIdentity } from '../types';
+import { ConcertAvatar } from './ConcertAvatar';
 
 interface HeaderProps {
   identity: UserIdentity;
@@ -58,17 +58,17 @@ export const Header: React.FC<HeaderProps> = React.memo(
     }, []);
 
     return (
-      <header className="sticky top-0 z-30 bg-[#09101E]/95 border-b border-slate-800/90 pt-[env(safe-area-inset-top)]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2">
-          {/* Left: Custom Rajamangala oval mark + clean title */}
+      <header className="sticky top-0 z-30 bg-[#0B1221]/90 backdrop-blur-md border-b border-white/[0.06] pt-[env(safe-area-inset-top)]">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+          {/* Left: Compact Rajamangala oval mark + clean title */}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-2">
               <svg
-                width="24"
-                height="24"
+                width="22"
+                height="22"
                 viewBox="0 0 24 24"
                 fill="none"
-                className="w-5 h-5 sm:w-6 sm:h-6 shrink-0"
+                className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0"
                 aria-hidden="true"
               >
                 <ellipse cx="12" cy="12" rx="8.5" ry="10" stroke="#94A3B8" strokeWidth="1.5" />
@@ -80,39 +80,43 @@ export const Header: React.FC<HeaderProps> = React.memo(
                   strokeLinecap="round"
                 />
               </svg>
-              <h1 className="font-display font-bold text-[15px] sm:text-xl tracking-tight text-[#F8FAFC] truncate">
+              <h1 className="font-display font-bold text-[15px] sm:text-lg tracking-tight text-slate-50 truncate">
                 หาเพื่อนไป TATTOO STADIUM
               </h1>
             </div>
-            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+
+            <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
               <span className="text-[11px] text-slate-400 truncate">
-                เว็บแฟนเมด ไม่ใช่ของผู้จัดงาน
+                Fan-made Web App ไม่ใช่เว็บไซต์ทางการของผู้จัดงาน
               </span>
               {isDemoMode && (
-                <span className="shrink-0 px-1.5 py-px rounded bg-sky-500/15 border border-sky-400/30 text-[10px] font-medium text-sky-300">
+                <span className="shrink-0 px-1.5 py-px rounded-full bg-sky-500/15 text-[10px] font-medium text-sky-300">
                   Preview
                 </span>
               )}
               {!isDemoMode && connectionStatus === 'offline' && (
-                <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-px rounded bg-rose-500/15 border border-rose-400/30 text-[10px] font-medium text-rose-300">
+                <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-px rounded-full bg-rose-500/15 text-[10px] font-medium text-rose-300">
                   <WifiOff className="w-3 h-3" aria-hidden="true" />
                   ออฟไลน์
                 </span>
               )}
               {!isDemoMode && connectionStatus === 'reconnecting' && (
-                <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-px rounded bg-amber-500/15 border border-amber-400/30 text-[10px] font-medium text-amber-300">
-                  <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
+                <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-px rounded-full bg-amber-500/15 text-[10px] font-medium text-amber-300">
+                  <RefreshCw
+                    className="w-3 h-3 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
                   เชื่อมต่อใหม่
                 </span>
               )}
             </div>
           </div>
 
-          {/* Right: Inline metadata (Countdown + Online) + Single bordered Nickname control */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            {/* Desktop Inline Countdown */}
+          {/* Right: Soft Borderless Countdown, Live Online Count & Profile Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Desktop Countdown Pill */}
             <div
-              className="hidden md:flex items-center gap-1.5 text-xs tabular-nums"
+              className="hidden md:flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/[0.05] text-xs tabular-nums"
               title="นับถอยหลังสู่วันเสาร์ที่ 19 ธันวาคม 2569 ราชมังคลากีฬาสถาน"
             >
               <Calendar className="w-3.5 h-3.5 text-[#FCD36A] shrink-0" aria-hidden="true" />
@@ -128,17 +132,17 @@ export const Header: React.FC<HeaderProps> = React.memo(
                   <span className="text-[#FCD36A]">{countdown.days}</span>
                   <span className="text-slate-400 font-sans text-[11px] font-normal">วัน</span>
                   <span className="text-slate-100">{String(countdown.hours).padStart(2, '0')}</span>
-                  <span className="text-slate-400">:</span>
+                  <span className="text-slate-500">:</span>
                   <span className="text-slate-100">{String(countdown.minutes).padStart(2, '0')}</span>
-                  <span className="text-slate-400">:</span>
+                  <span className="text-slate-500">:</span>
                   <span className="text-slate-300">{String(countdown.seconds).padStart(2, '0')}</span>
                 </div>
               )}
             </div>
 
-            {/* Mobile Inline Countdown */}
+            {/* Mobile Compact Countdown Pill */}
             <div
-              className="flex md:hidden items-center gap-1 text-[11px] font-display font-bold tabular-nums whitespace-nowrap"
+              className="flex md:hidden items-center gap-1 h-8 px-2.5 rounded-full bg-white/[0.06] text-[11px] font-display font-bold tabular-nums whitespace-nowrap"
               title="นับถอยหลังสู่วันเสาร์ที่ 19 ธันวาคม 2569"
             >
               <Calendar className="w-3 h-3 text-[#FCD36A] shrink-0" aria-hidden="true" />
@@ -151,32 +155,24 @@ export const Header: React.FC<HeaderProps> = React.memo(
               )}
             </div>
 
-            <span className="hidden sm:block w-px h-4 bg-slate-800" aria-hidden="true" />
-
-            {/* Live Online Counter (inline, static icon, no pulsing dot) */}
+            {/* Live Online Users Pill */}
             <div
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 tabular-nums"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/[0.05] text-xs font-semibold text-emerald-300 tabular-nums"
               title="จำนวนผู้ใช้งานที่กำลังออนไลน์"
             >
               <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>{totalOnline}</span>
             </div>
 
-            {/* Editable Nickname Control (compact avatar+edit on < sm so title never truncates) */}
+            {/* Soft Borderless Profile / Edit Nickname Pill */}
             <button
               type="button"
               onClick={onOpenNicknameModal}
               aria-label={`เปลี่ยนชื่อเล่น ปัจจุบันคือ ${identity.nickname}`}
               title={`เปลี่ยนชื่อเล่น (${identity.nickname})`}
-              className="min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-xs font-medium text-white transition active:scale-95 sm:max-w-[188px]"
+              className="min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-xs font-medium text-slate-100 transition active:scale-95 sm:max-w-[184px]"
             >
-              <span
-                className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[10px] font-display font-bold text-[#0B1221] shrink-0 select-none"
-                style={{ backgroundColor: identity.avatarColor }}
-                aria-hidden="true"
-              >
-                {getInitials(identity.nickname)}
-              </span>
+              <ConcertAvatar seed={identity.clientId} color={identity.avatarColor} size="xs" />
               <span className="hidden sm:inline truncate">{identity.nickname}</span>
               <Edit3 className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
             </button>

@@ -207,7 +207,7 @@ export const ConcertInfoModal: React.FC<ConcertInfoModalProps> = ({
       </h2>
 
       {/* Top Navigation & Close Bar */}
-      <div className="shrink-0 px-3 sm:px-4 py-2.5 bg-[#0E1729] border-b border-slate-800/90 flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3 sm:px-4 py-2.5 bg-[#0E1729] border-b border-white/[0.06] flex items-center justify-between gap-2">
         <div
           role="tablist"
           aria-label="หมวดข้อมูลคอนเสิร์ต"
@@ -223,10 +223,10 @@ export const ConcertInfoModal: React.FC<ConcertInfoModalProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onChangeTab(tab.id)}
-                className={`min-h-[38px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition border active:scale-95 ${
+                className={`min-h-[38px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition active:scale-95 ${
                   isSelected
-                    ? 'bg-[#FCD36A] text-[#0B1221] border-[#FCD36A]'
-                    : 'bg-[#142038] text-slate-200 border-slate-700/80 hover:border-slate-500 hover:text-white'
+                    ? 'bg-[#FCD36A] text-[#0B1221]'
+                    : 'bg-white/[0.06] text-slate-200 hover:bg-white/[0.12] hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -251,7 +251,7 @@ export const ConcertInfoModal: React.FC<ConcertInfoModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="ปิดหน้าต่างข้อมูลคอนเสิร์ต"
-          className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 rounded-xl bg-[#142038] hover:bg-[#1B2A47] text-slate-100 border border-slate-700/80 text-xs font-semibold transition active:scale-95 shrink-0"
+          className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center gap-1 px-3 rounded-full bg-white/[0.07] hover:bg-white/[0.13] text-slate-100 text-xs font-semibold transition active:scale-95 shrink-0"
         >
           <X className="w-4 h-4" aria-hidden="true" />
           <span className="hidden sm:inline">ปิด</span>
@@ -261,7 +261,7 @@ export const ConcertInfoModal: React.FC<ConcertInfoModalProps> = ({
       {/* Interactive Zoomable Image Canvas (Background completely locked) */}
       <div className="relative flex-1 min-h-0 overflow-hidden overscroll-none touch-none select-none bg-[#070C17]">
         {/* Floating Zoom Controls (Top Right) */}
-        <div className="absolute top-3 right-3 z-20 flex items-center gap-1 p-1 rounded-xl bg-[#0E1729]/95 border border-slate-700/80 shadow-lg">
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-1 p-1 rounded-full overlay-surface shadow-lg">
           <button
             type="button"
             onClick={() => transformRef.current?.zoomOut(0.45)}

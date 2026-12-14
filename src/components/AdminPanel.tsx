@@ -29,7 +29,7 @@ import {
   getDemoReports,
   toggleDemoMessageHidden,
 } from '../lib/demoStore';
-import { formatContactDisplay, formatThaiTimestamp, getInitials } from '../lib/safety';
+import { formatContactDisplay, formatThaiTimestamp } from '../lib/safety';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   AdminAnalytics,
@@ -39,6 +39,7 @@ import {
   SitePauseStatus,
 } from '../types';
 import { PlatformIcon } from './BuddyContactBar';
+import { ConcertAvatar } from './ConcertAvatar';
 
 interface AdminMessageRow extends ChatMessage {
   report_reasons?: string[];
@@ -610,7 +611,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   if (!activePasscode) {
     return (
       <div className="min-h-[100dvh] stadium-bg flex items-center justify-center p-4">
-        <div className="surface-panel w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
+        <div className="bg-[#131C2E] border border-white/[0.08] w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl">
           {/* 3px 5-tier concert wristband stripe */}
           <div className="grid grid-cols-5 h-[3px]" aria-hidden="true">
             <span className="bg-[#FCD36A]" />
@@ -634,7 +635,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleUnlock} className="space-y-3">
+            <form onSubmit={handleUnlock} className="space-y-3.5">
               <div className="space-y-1.5">
                 <label htmlFor="admin-passcode" className="text-xs font-medium text-slate-300 block">
                   รหัสผ่านผู้ดูแลระบบ
@@ -650,14 +651,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }}
                   placeholder="กรอกรหัสผ่านผู้ดูแล..."
                   autoFocus
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-sm text-white placeholder-slate-400 focus-visible:outline-none focus-visible:border-[#FCD36A] focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-white/[0.07] text-base sm:text-sm text-white placeholder:text-slate-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
                 />
               </div>
 
               {authError && (
                 <p
                   role="alert"
-                  className="text-xs text-rose-200 bg-rose-950/80 border border-rose-500/40 rounded-xl px-3 py-2"
+                  className="text-xs text-rose-200 bg-rose-500/15 rounded-2xl px-3.5 py-2.5"
                 >
                   {authError}
                 </p>
@@ -666,11 +667,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <button
                 type="submit"
                 disabled={verifying || !passcodeInput.trim()}
-                className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#FCD36A] text-[#0B1221] font-display font-bold text-sm hover:brightness-105 transition disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                className="w-full min-h-[46px] py-2.5 rounded-full bg-[#FCD36A] text-[#0B1221] font-display font-bold text-sm hover:brightness-105 transition disabled:opacity-45 inline-flex items-center justify-center gap-2"
               >
                 {verifying ? (
                   <>
-                    <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <RefreshCw
+                      className="w-4 h-4 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
                     กำลังตรวจสอบรหัสผ่าน...
                   </>
                 ) : (
@@ -682,7 +686,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={onBackToApp}
-              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 text-xs text-slate-400 hover:text-white transition"
+              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-xs text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               กลับหน้าผังคอนเสิร์ต
@@ -697,7 +701,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     <div className="min-h-[100dvh] stadium-bg text-slate-100">
       <div className="max-w-5xl mx-auto px-4 py-5 space-y-4">
         {/* Top Bar */}
-        <div className="surface-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#131C2E] border border-white/[0.06] rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Shield className="w-5 h-5 text-[#FCD36A] shrink-0" aria-hidden="true" />
             <div>
@@ -721,7 +725,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 }
               }}
               disabled={loading || loadingAccountMessages}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-xs font-medium text-white transition disabled:opacity-50"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] text-xs font-medium text-white transition disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 motion-reduce:animate-none ${
@@ -734,7 +738,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={handleSignOut}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/35 text-xs font-medium text-rose-200 transition"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-xs font-medium text-rose-200 transition"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               ล็อกระบบ
@@ -742,7 +746,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={onBackToApp}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-xs font-medium text-white transition"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] text-xs font-medium text-white transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               กลับหน้าหลัก
@@ -752,7 +756,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {/* Site Pause Control Strip */}
         {siteStatus && (
-          <div className="surface-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-[#131C2E] border border-white/[0.06] rounded-3xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5 text-xs">
               <p className="font-semibold text-white">
                 สถานะหน้าเว็บหลัก:{' '}
@@ -773,10 +777,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 type="button"
                 disabled={togglingPause}
                 onClick={handleToggleSitePause}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition border disabled:opacity-50 ${
+                className={`min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition disabled:opacity-50 ${
                   siteStatus.manual_paused
-                    ? 'bg-emerald-950/70 hover:bg-emerald-900/70 border-emerald-500/40 text-emerald-200'
-                    : 'bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/40 text-amber-200'
+                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200'
+                    : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200'
                 }`}
               >
                 {siteStatus.manual_paused ? (
@@ -866,7 +870,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {!Array.isArray(analytics.daily_breakdown) || analytics.daily_breakdown.length === 0 ? (
                   <p className="text-xs text-slate-400 py-3">ยังไม่มีสถิติการเข้าชม</p>
                 ) : (
-                  <div className="divide-y divide-slate-800/80">
+                  <div className="divide-y divide-white/[0.06]">
                     {analytics.daily_breakdown.slice(0, 7).map((day) => {
                       const maxDaily = Math.max(
                         1,
@@ -880,7 +884,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <span className="w-20 text-slate-300 shrink-0 tabular-nums">
                             {formatThaiDateLabel(day.visit_date)}
                           </span>
-                          <div className="flex-1 h-2 rounded-full bg-[#09101E] overflow-hidden">
+                          <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
                             <div
                               className="h-full rounded-full bg-[#7EC8E3]"
                               style={{ width: `${pct}%` }}
@@ -912,11 +916,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     return (
                       <div
                         key={item.zone_id}
-                        className="px-2.5 py-2 rounded-xl bg-[#09101E] border border-slate-800/90 flex items-center justify-between gap-2 text-xs"
+                        className="px-3 py-2 rounded-xl bg-white/[0.05] flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span
-                            className="w-1 h-4 rounded-[2px] shrink-0"
+                            className="w-1.5 h-4 rounded-full shrink-0"
                             style={{ backgroundColor: zoneCfg?.color ?? '#94A3B8' }}
                             aria-hidden="true"
                           />
@@ -935,16 +939,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         )}
 
         {/* Filter Bar */}
-        <div className="surface-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="surface-panel rounded-3xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1 p-0.5 rounded-full bg-white/[0.05] flex-wrap">
             <button
               type="button"
               aria-pressed={tab === 'reported'}
               onClick={() => setTab('reported')}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
                 tab === 'reported'
                   ? 'bg-rose-500 text-white'
-                  : 'bg-[#09101E] text-slate-300 border border-slate-800 hover:border-slate-600'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <Flag className="w-3.5 h-3.5" aria-hidden="true" />
@@ -954,10 +958,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               type="button"
               aria-pressed={tab === 'recent'}
               onClick={() => setTab('recent')}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
                 tab === 'recent'
                   ? 'bg-[#FCD36A] text-[#0B1221]'
-                  : 'bg-[#09101E] text-slate-300 border border-slate-800 hover:border-slate-600'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -967,10 +971,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               type="button"
               aria-pressed={tab === 'accounts'}
               onClick={() => setTab('accounts')}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition tabular-nums ${
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition tabular-nums ${
                 tab === 'accounts'
                   ? 'bg-[#7EC8E3] text-[#0B1221]'
-                  : 'bg-[#09101E] text-slate-300 border border-slate-800 hover:border-slate-600'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <UserSearch className="w-3.5 h-3.5" aria-hidden="true" />
@@ -994,11 +998,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               aria-label="กรองตามโซน"
               value={zoneFilter}
               onChange={(e) => setZoneFilter(e.target.value as MajorZoneId | 'ALL')}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-xs font-semibold text-white focus-visible:outline-none focus-visible:border-[#FCD36A] focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white/[0.07] text-base sm:text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50"
             >
-              <option value="ALL">ทุกโซน (11)</option>
+              <option value="ALL" className="bg-[#131C2E]">ทุกโซน (11)</option>
               {ALL_ZONE_IDS.map((z) => (
-                <option key={z} value={z}>
+                <option key={z} value={z} className="bg-[#131C2E]">
                   โซน {z}
                 </option>
               ))}
@@ -1048,14 +1052,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   value={accountSearch}
                   onChange={(e) => setAccountSearch(e.target.value)}
                   placeholder="ค้นหาชื่อเล่น หรือรหัสแอคเคาท์..."
-                  className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-xs text-white placeholder-slate-400 focus-visible:outline-none focus-visible:border-[#7EC8E3] focus-visible:ring-2 focus-visible:ring-[#7EC8E3]/40 transition"
+                  className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-full bg-white/[0.07] text-base sm:text-xs text-white placeholder:text-slate-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7EC8E3]/50 transition"
                 />
                 {accountSearch && (
                   <button
                     type="button"
                     onClick={() => setAccountSearch('')}
                     aria-label="ล้างคำค้นหาแอคเคาท์"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -1073,13 +1077,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   value={selectedClientId ?? ''}
                   onChange={(e) => setSelectedClientId(e.target.value || null)}
                   disabled={filteredAccounts.length === 0}
-                  className="w-full min-h-[40px] px-3 py-1.5 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-xs font-medium text-white focus-visible:outline-none focus-visible:border-[#7EC8E3] focus-visible:ring-2 focus-visible:ring-[#7EC8E3]/40 disabled:opacity-50"
+                  className="w-full min-h-[40px] px-3.5 py-1.5 rounded-2xl bg-white/[0.07] text-base sm:text-xs font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7EC8E3]/50 disabled:opacity-50"
                 >
                   {filteredAccounts.length === 0 ? (
-                    <option value="">ไม่พบแอคเคาท์ที่พิมพ์แชท</option>
+                    <option value="" className="bg-[#131C2E]">ไม่พบแอคเคาท์ที่พิมพ์แชท</option>
                   ) : (
                     filteredAccounts.map((acc) => (
-                      <option key={acc.client_id} value={acc.client_id}>
+                      <option key={acc.client_id} value={acc.client_id} className="bg-[#131C2E]">
                         {acc.latest_nickname} ({acc.message_count} ข้อความ) [{acc.zones.join(', ')}]
                       </option>
                     ))
@@ -1108,22 +1112,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         type="button"
                         onClick={() => setSelectedClientId(acc.client_id)}
                         aria-current={isSelected ? 'true' : undefined}
-                        className={`w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
+                        className={`w-full text-left p-2.5 rounded-2xl transition flex items-start gap-2.5 ${
                           isSelected
-                            ? 'bg-[#142038] border-[#7EC8E3] text-white'
-                            : 'bg-[#09101E] border-slate-800/90 text-slate-200 hover:border-slate-600 hover:bg-[#101A30]'
+                            ? 'bg-white/[0.12] text-white'
+                            : 'bg-white/[0.04] text-slate-200 hover:bg-white/[0.08]'
                         }`}
                       >
-                        <span
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-display font-bold shrink-0 mt-0.5 select-none"
-                          style={{
-                            backgroundColor: acc.avatar_color || '#FCD36A',
-                            color: '#0B1221',
-                          }}
-                          aria-hidden="true"
-                        >
-                          {getInitials(acc.latest_nickname)}
-                        </span>
+                        <div className="mt-0.5 shrink-0">
+                          <ConcertAvatar
+                            seed={acc.client_id}
+                            color={acc.avatar_color || '#FCD36A'}
+                            size="md"
+                          />
+                        </div>
 
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-1.5">
@@ -1182,16 +1183,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="surface-panel rounded-2xl p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-display font-bold shrink-0 select-none"
-                          style={{
-                            backgroundColor: selectedAccount.avatar_color || '#FCD36A',
-                            color: '#0B1221',
-                          }}
-                          aria-hidden="true"
-                        >
-                          {getInitials(selectedAccount.latest_nickname)}
-                        </span>
+                        <ConcertAvatar
+                          seed={selectedAccount.client_id}
+                          color={selectedAccount.avatar_color || '#FCD36A'}
+                          size="md"
+                        />
                         <div className="min-w-0">
                           <h3 className="font-display font-bold text-base text-white truncate">
                             {selectedAccount.latest_nickname}
@@ -1203,26 +1199,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
 
                       <div className="flex items-center flex-wrap gap-1.5 text-[11px] tabular-nums">
-                        <span className="px-2.5 py-1 rounded-lg bg-[#09101E] border border-slate-800 text-slate-200 font-semibold">
+                        <span className="px-2.5 py-1 rounded-full bg-white/[0.07] text-slate-200 font-semibold">
                           ทั้งหมด {selectedAccount.message_count} ข้อความ
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-200">
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-200">
                           แสดงอยู่ {selectedAccount.visible_count}
                         </span>
                         {selectedAccount.hidden_count > 0 && (
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+                          <span className="px-2.5 py-1 rounded-full bg-white/[0.08] text-slate-300">
                             ซ่อน/ลบ {selectedAccount.hidden_count}
                           </span>
                         )}
                         {selectedAccount.reported_count > 0 && (
-                          <span className="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/30 text-rose-200 font-semibold">
+                          <span className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 font-semibold">
                             ถูกรายงาน {selectedAccount.reported_count}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-white/[0.06] text-xs text-slate-400">
                       <div className="flex items-center flex-wrap gap-1">
                         <span>โซนที่พิมพ์:</span>
                         {selectedAccount.zones.map((z) => {

@@ -360,7 +360,7 @@ export function App() {
           className="starfield-layer fixed inset-0 pointer-events-none opacity-50"
           aria-hidden="true"
         />
-        <main className="relative z-10 w-full max-w-md rounded-2xl bg-[#0E1729] border border-slate-700/80 shadow-2xl overflow-hidden">
+        <main className="relative z-10 w-full max-w-md rounded-3xl bg-[#131C2E] border border-white/[0.06] shadow-2xl overflow-hidden">
           <div className="grid grid-cols-5 h-[3px]" aria-hidden="true">
             <span className="bg-[#FCD36A]" />
             <span className="bg-[#7EC8E3]" />
@@ -369,7 +369,7 @@ export function App() {
             <span className="bg-[#D96B6B]" />
           </div>
           <div className="p-6 sm:p-7 space-y-4 text-center">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-[#142038] border border-slate-700/80 flex items-center justify-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-white/[0.06] flex items-center justify-center">
               <Clock className="w-6 h-6 text-[#FCD36A]" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
@@ -383,9 +383,9 @@ export function App() {
                 ขอบคุณชาวนัวทุกคนที่แวะมาหาเพื่อนไปคอนเสิร์ตด้วยกันในวันเสาร์ที่ 19 ธันวาคม 2569 หวังว่าทุกคนจะสนุกและมีความสุขกับโชว์ที่ราชมังฯ ครับ
               </p>
             </div>
-            <div className="pt-3 border-t border-slate-800/90 text-xs text-slate-400 space-y-1">
+            <div className="pt-3 border-t border-white/[0.06] text-xs text-slate-400 space-y-1">
               <p>เว็บไซต์หลักปิดพักการใช้งานหลังจบงานคอนเสิร์ต</p>
-              <p>เว็บแฟนเมด ไม่ใช่เว็บไซต์ทางการของผู้จัดงาน</p>
+              <p>Fan-made Web App ไม่ใช่เว็บไซต์ทางการของผู้จัดงาน</p>
             </div>
           </div>
         </main>
@@ -449,7 +449,7 @@ export function App() {
             </div>
 
             {/* Right Column: Chat Room (Desktop docked / Mobile full-screen sheet) */}
-            <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-[80px]">
+            <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-[72px]">
               {selectedZoneId ? (
                 <ZoneChat
                   zoneId={selectedZoneId}
@@ -462,7 +462,7 @@ export function App() {
                 />
               ) : (
                 /* Focused Desktop Empty State */
-                <div className="hidden lg:flex flex-col justify-between surface-panel rounded-2xl p-6 min-h-[480px] h-[calc(100dvh-168px)] max-h-[760px]">
+                <div className="hidden lg:flex flex-col justify-between bg-[#131C2E] border border-white/[0.06] rounded-2xl p-6 min-h-[500px] h-[calc(100dvh-168px)] max-h-[760px] shadow-xl">
                   <div className="flex-1 flex flex-col justify-center space-y-6 max-w-md mx-auto w-full">
                     <div className="space-y-2">
                       <div className="inline-flex items-center gap-2 text-[#FCD36A]">
@@ -485,7 +485,7 @@ export function App() {
                     {/* Top 4 Active / Popular Zones */}
                     <div className="space-y-2.5">
                       <p className="text-xs font-medium text-slate-400">ห้องโซนที่กำลังคึกคัก</p>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         {highlightedZones.map(({ zone, stats }) => (
                           <button
                             key={zone.id}
@@ -496,11 +496,11 @@ export function App() {
                                 zone.blocks.length === 1 ? zone.blocks[0] : null
                               )
                             }
-                            className="min-h-[56px] px-3 py-2.5 rounded-xl bg-[#09101E] hover:bg-[#142038] border border-slate-800 hover:border-slate-600 transition flex items-center justify-between gap-2 text-left active:scale-[0.98]"
+                            className="min-h-[58px] px-3.5 py-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] transition flex items-center justify-between gap-2 text-left active:scale-[0.98]"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span
-                                className="w-1.5 h-6 rounded-[2px] shrink-0"
+                                className="w-1.5 h-6 rounded-full shrink-0"
                                 style={{ backgroundColor: zone.color }}
                                 aria-hidden="true"
                               />
@@ -535,7 +535,7 @@ export function App() {
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-800/90 space-y-2 text-xs text-slate-400">
+                  <div className="pt-4 border-t border-white/[0.06] space-y-2 text-xs text-slate-400">
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                       <span>ห้ามซื้อ-ขายบัตรหรือโอนเงินผ่านแชท มีระบบบล็อกลิงก์และรายงานสแปม</span>
@@ -553,9 +553,9 @@ export function App() {
 
         {/* Subtle Legal & Fan-made Footer (hidden on mobile while full-screen chat is open) */}
         {!isMobileChatOpen && (
-          <footer className="mt-auto border-t border-slate-800/90 bg-[#09101E]/95 px-4 py-3 text-center text-xs text-slate-400 space-y-1">
+          <footer className="mt-auto border-t border-white/[0.06] bg-[#0B1221]/95 px-4 py-4 text-center text-xs text-slate-400 space-y-1.5">
             <p className="font-medium text-slate-300">
-              เว็บแฟนเมดสำหรับแฟนเพลง ไม่ใช่เว็บไซต์ทางการของผู้จัดงาน กาลครั้ง 6 TATTOO STADIUM (19 ธ.ค. 2569)
+              Fan-made Web App ไม่ใช่เว็บไซต์ทางการของผู้จัดงาน กาลครั้ง 6 TATTOO STADIUM (19 ธ.ค. 2569)
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
               <span>ห้ามซื้อ-ขายบัตร ปิดพักเว็บหลักหลังจบงานวันที่ {CHAT_EXPIRY_TEXT}</span>

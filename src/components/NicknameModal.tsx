@@ -3,6 +3,7 @@ import { Check, Shuffle, X } from 'lucide-react';
 import { AVATAR_COLORS, generateRandomNickname } from '../lib/identity';
 import { validateNickname } from '../lib/safety';
 import { UserIdentity } from '../types';
+import { ConcertAvatar } from './ConcertAvatar';
 
 interface NicknameModalProps {
   open: boolean;
@@ -103,8 +104,7 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-      {/* Accessible Backdrop Button (no clickable div) */}
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4">
       <button
         type="button"
         tabIndex={-1}
@@ -119,17 +119,25 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({
         aria-modal="true"
         aria-labelledby="nickname-modal-title"
         tabIndex={-1}
-        className="relative z-10 w-full max-w-sm rounded-2xl bg-[#0E1729] border border-slate-700/80 p-5 space-y-4 shadow-2xl animate-fade-in motion-reduce:animate-none"
+        className="relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#131C2E] border border-white/[0.08] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4 shadow-2xl animate-fade-in motion-reduce:animate-none"
       >
+        {/* Mobile Grab Handle */}
+        <div className="-mt-2 mb-1 flex justify-center sm:hidden" aria-hidden="true">
+          <span className="w-10 h-1 rounded-full bg-white/20" />
+        </div>
+
         <div className="flex items-center justify-between gap-2">
-          <h2 id="nickname-modal-title" className="font-display font-bold text-lg text-white">
-            ตั้งชื่อเล่นในแชท
-          </h2>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ConcertAvatar seed={identity.clientId} color={avatarColor} size="md" />
+            <h2 id="nickname-modal-title" className="font-display font-bold text-lg text-white truncate">
+              ตั้งชื่อเล่นในแชท
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่าง"
-            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -159,14 +167,14 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({
                   if (errorText) setErrorText('');
                 }}
                 placeholder="เช่น พกยาดมเข้าสนาม #48"
-                className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-sm text-white placeholder-slate-400 focus-visible:outline-none focus-visible:border-[#FCD36A] focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-white/[0.07] text-base sm:text-sm text-white placeholder:text-slate-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
               />
               <button
                 type="button"
                 onClick={handleRandomize}
                 aria-label="สุ่มชื่อเล่นใหม่"
                 title="สุ่มชื่อใหม่"
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 text-slate-200 transition active:scale-95 shrink-0"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-full bg-white/[0.07] hover:bg-white/[0.13] text-slate-100 transition active:scale-95 shrink-0"
               >
                 <Shuffle className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -191,7 +199,7 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({
                     onClick={() => setAvatarColor(color)}
                     className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
                       selected
-                        ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0E1729] scale-105'
+                        ? 'ring-2 ring-white ring-offset-2 ring-offset-[#131C2E] scale-105'
                         : 'opacity-85 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: color }}
@@ -210,14 +218,14 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition"
+              className="min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold text-slate-300 hover:bg-white/[0.08] transition"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={!nickname.trim()}
-              className="min-h-[40px] px-5 py-2 rounded-xl bg-[#FCD36A] hover:brightness-105 text-[#0B1221] font-display font-bold text-sm transition disabled:opacity-40"
+              className="min-h-[44px] px-5 py-2 rounded-full bg-[#FCD36A] hover:brightness-105 text-[#0B1221] font-display font-bold text-sm transition disabled:opacity-40"
             >
               บันทึกชื่อเล่น
             </button>

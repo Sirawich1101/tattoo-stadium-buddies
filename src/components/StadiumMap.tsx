@@ -74,15 +74,15 @@ export const StadiumMap: React.FC<StadiumMapProps> = React.memo(
     const isMajorRoomSelected = selectedZoneId !== null && selectedBlockId === null;
 
     return (
-      <div className="surface-panel rounded-2xl overflow-hidden flex flex-col">
-        {/* Top Toolbar */}
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-800/90 bg-[#0B1221]">
+      <div className="bg-[#131C2E] border border-white/[0.06] rounded-3xl overflow-hidden flex flex-col">
+        {/* Clean Borderless Header + Concert Info Pills */}
+        <div className="px-3.5 sm:px-4 pt-3 pb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-xs sm:text-sm text-slate-100 font-display font-semibold truncate">
+            <h2 className="text-sm sm:text-base text-slate-50 font-display font-bold truncate">
               ผังราชมังคลากีฬาสถาน
             </h2>
             {activeTierInfo && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#142038] border border-slate-700/80 text-[11px] font-medium text-slate-200 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.08] text-[11px] font-medium text-slate-100 shrink-0">
                 <span
                   className="w-2 h-2 rounded-[2px] shrink-0"
                   style={{ backgroundColor: activeTierInfo.color }}
@@ -93,78 +93,38 @@ export const StadiumMap: React.FC<StadiumMapProps> = React.memo(
             )}
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          {/* Concert Info Quick Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x max-w-full">
             <button
               type="button"
-              onClick={() => {
-                setHasInteracted(true);
-                transformRef.current?.zoomIn(0.4);
-              }}
-              className="min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] p-2 sm:p-1.5 inline-flex items-center justify-center rounded-lg bg-[#142038] hover:bg-[#1B2A47] text-slate-200 border border-slate-700/80 transition active:scale-95"
-              aria-label="ซูมเข้า"
-              title="ซูมเข้า"
+              onClick={() => onOpenConcertInfo('agenda')}
+              className="min-h-[32px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-slate-100 transition active:scale-95"
             >
-              <ZoomIn className="w-4 h-4" aria-hidden="true" />
+              <CalendarClock className="w-3.5 h-3.5 text-[#FCD36A] shrink-0" aria-hidden="true" />
+              <span>กำหนดการ</span>
             </button>
             <button
               type="button"
-              onClick={() => {
-                setHasInteracted(true);
-                transformRef.current?.zoomOut(0.4);
-              }}
-              className="min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] p-2 sm:p-1.5 inline-flex items-center justify-center rounded-lg bg-[#142038] hover:bg-[#1B2A47] text-slate-200 border border-slate-700/80 transition active:scale-95"
-              aria-label="ซูมออก"
-              title="ซูมออก"
+              onClick={() => onOpenConcertInfo('venue-map')}
+              className="min-h-[32px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-slate-100 transition active:scale-95"
             >
-              <ZoomOut className="w-4 h-4" aria-hidden="true" />
+              <Map className="w-3.5 h-3.5 text-[#76C7A3] shrink-0" aria-hidden="true" />
+              <span>ผังงาน</span>
             </button>
             <button
               type="button"
-              onClick={() => transformRef.current?.resetTransform()}
-              className="min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#142038] hover:bg-[#1B2A47] text-xs font-medium text-slate-200 border border-slate-700/80 transition active:scale-95"
-              aria-label="รีเซ็ตมุมมองผังสนาม"
-              title="รีเซ็ตมุมมอง"
+              onClick={() => onOpenConcertInfo('ticket-guide')}
+              className="min-h-[32px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-slate-100 transition active:scale-95"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">รีเซ็ต</span>
+              <Ticket className="w-3.5 h-3.5 text-[#7EC8E3] shrink-0" aria-hidden="true" />
+              <span>วิธีใช้บัตร</span>
             </button>
           </div>
         </div>
 
-        {/* Concert Info Quick Popup Strip */}
-        <div className="px-3.5 py-2 border-b border-slate-800/80 bg-[#09101E] flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] font-medium text-slate-400 mr-0.5 shrink-0">
-            ข้อมูลวันงาน:
-          </span>
-          <button
-            type="button"
-            onClick={() => onOpenConcertInfo('agenda')}
-            className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 hover:border-slate-500 text-xs font-medium text-slate-100 transition active:scale-95"
-          >
-            <CalendarClock className="w-3.5 h-3.5 text-[#FCD36A] shrink-0" aria-hidden="true" />
-            <span>กำหนดการ</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenConcertInfo('venue-map')}
-            className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 hover:border-slate-500 text-xs font-medium text-slate-100 transition active:scale-95"
-          >
-            <Map className="w-3.5 h-3.5 text-[#76C7A3] shrink-0" aria-hidden="true" />
-            <span>ผังบริเวณงาน</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenConcertInfo('ticket-guide')}
-            className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#142038] hover:bg-[#1B2A47] border border-slate-700/80 hover:border-slate-500 text-xs font-medium text-slate-100 transition active:scale-95"
-          >
-            <Ticket className="w-3.5 h-3.5 text-[#7EC8E3] shrink-0" aria-hidden="true" />
-            <span>วิธีใช้บัตร</span>
-          </button>
-        </div>
-
-        {/* Interactive SVG Map Viewport */}
+        {/* Interactive SVG Map Stage (Soft Radial Depth + Floating Corner Controls) */}
         <div
-          className="relative w-full aspect-[1/0.98] sm:aspect-[1/0.94] lg:aspect-auto lg:flex-1 lg:min-h-[500px] bg-gradient-to-b from-[#080E1B] via-[#0B1425] to-[#09101E] overflow-hidden select-none"
+          className="relative w-full aspect-[1/0.98] sm:aspect-[1/0.94] lg:aspect-auto lg:flex-1 lg:min-h-[500px] bg-[radial-gradient(ellipse_78%_72%_at_50%_48%,rgba(22,32,51,0.75)_0%,rgba(11,18,33,0.96)_100%)] overflow-hidden select-none"
           onPointerDown={handlePointerDown}
         >
           <TransformWrapper
@@ -610,10 +570,47 @@ export const StadiumMap: React.FC<StadiumMapProps> = React.memo(
             </div>
           )}
 
+          {/* Floating Glassmorphic Map Controls (Bottom-Right Corner, Never Obstructs Stadium) */}
+          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 p-1 rounded-full overlay-surface shadow-lg">
+            <button
+              type="button"
+              onClick={() => {
+                setHasInteracted(true);
+                transformRef.current?.zoomIn(0.4);
+              }}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-100 hover:bg-white/[0.12] transition active:scale-95"
+              aria-label="ซูมเข้า"
+              title="ซูมเข้า"
+            >
+              <ZoomIn className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHasInteracted(true);
+                transformRef.current?.zoomOut(0.4);
+              }}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-100 hover:bg-white/[0.12] transition active:scale-95"
+              aria-label="ซูมออก"
+              title="ซูมออก"
+            >
+              <ZoomOut className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => transformRef.current?.resetTransform()}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full text-[#FCD36A] hover:bg-white/[0.12] transition active:scale-95"
+              aria-label="รีเซ็ตมุมมองผังสนาม"
+              title="รีเซ็ตมุมมอง"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
           {/* Mobile-only Pinch Hint (top-right empty corner, auto-hides after first zoom/pan) */}
           {!hasInteracted && (
             <div
-              className="lg:hidden absolute top-2.5 right-2.5 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#09101E]/90 border border-slate-700/80 text-[11px] text-slate-300"
+              className="lg:hidden absolute top-2.5 right-2.5 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full overlay-surface text-[11px] text-slate-200"
               aria-hidden="true"
             >
               <Hand className="w-3 h-3 text-[#FCD36A]" />
@@ -622,15 +619,15 @@ export const StadiumMap: React.FC<StadiumMapProps> = React.memo(
           )}
         </div>
 
-        {/* Single Clickable 5-Tier Ticket Price Legend & Filter Bar */}
-        <div className="px-3 py-2.5 border-t border-slate-800/90 bg-[#0B1221]">
-          <div className="flex flex-wrap items-center justify-center sm:justify-between gap-1.5">
+        {/* Borderless Horizontal Scrollable 5-Tier Price Filter Chips */}
+        <div className="px-3 py-2.5 bg-[#131C2E] border-t border-white/[0.06]">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x sm:flex-wrap sm:justify-center pb-0.5">
             {activeTierFilter !== null && (
               <button
                 type="button"
                 onClick={() => onToggleTierFilter(null)}
                 aria-label="แสดงทุกโซน"
-                className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0B1221] border border-white transition active:scale-95"
+                className="min-h-[34px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#0B1221] transition active:scale-95"
               >
                 ทุกโซน
               </button>
@@ -643,18 +640,25 @@ export const StadiumMap: React.FC<StadiumMapProps> = React.memo(
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onToggleTierFilter(isSelected ? null : tier.key)}
-                  className={`min-h-[36px] inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition border active:scale-95 ${
+                  className={`min-h-[34px] shrink-0 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold transition active:scale-95 ${
                     isSelected
-                      ? 'bg-[#1D2D4C] border-slate-300 text-white'
-                      : 'bg-[#0E1729] border-slate-800 text-slate-300 hover:border-slate-600'
+                      ? 'shadow-sm'
+                      : 'bg-white/[0.06] hover:bg-white/[0.11] text-slate-200'
                   }`}
+                  style={
+                    isSelected
+                      ? { backgroundColor: tier.color, color: tier.textColor }
+                      : undefined
+                  }
                 >
-                  <span
-                    className="w-2.5 h-2.5 rounded-[2px] shrink-0"
-                    style={{ backgroundColor: tier.color }}
-                    aria-hidden="true"
-                  />
-                  <span>{tier.typeLabelTh}</span>
+                  {!isSelected && (
+                    <span
+                      className="w-2 h-2 rounded-[2px] shrink-0"
+                      style={{ backgroundColor: tier.color }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="whitespace-nowrap">{tier.typeLabelTh}</span>
                 </button>
               );
             })}

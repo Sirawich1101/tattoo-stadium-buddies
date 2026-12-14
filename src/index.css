@@ -7,15 +7,15 @@
     color-scheme: dark;
     accent-color: #fcd36a;
     caret-color: #fcd36a;
-    --surface-base: #09101e;
-    --surface-panel: #0e1729;
-    --surface-elevated: #142038;
+    --surface-base: #0b1221;
+    --surface-panel: #131c2e;
+    --surface-elevated: #162033;
   }
 
   html,
   body {
     font-family: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
-    background-color: #09101e;
+    background-color: #0b1221;
     color: #f1f5f9;
     overscroll-behavior-y: none;
   }
@@ -56,23 +56,23 @@
   background-size: 320px 220px;
 }
 
-/* Matte concert-night layout surfaces */
+/* Soft dark-mode surface hierarchy matching ZoneChat benchmark */
 .surface-panel {
-  background-color: #0e1729;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background-color: #131c2e;
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .surface-elevated {
-  background-color: #142038;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background-color: #162033;
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Floating overlay surface (reserved for map hover tooltip only) */
+/* Floating overlay surface (reserved for map hover tooltip & floating controls) */
 .overlay-surface {
-  background: rgba(14, 23, 41, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(19, 28, 46, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Keyboard focus indicators for interactive SVG stadium blocks & badges */

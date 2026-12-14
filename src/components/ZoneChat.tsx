@@ -1693,22 +1693,26 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
         onClose={() => setBuddyModalOpen(false)}
       />
 
-      {/* Delete Own Message Confirmation Dialog */}
+      {/* Delete Own Message Confirmation Bottom Sheet / Dialog */}
       {deletingTarget && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 touch-auto">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 touch-auto">
           <button
             type="button"
             tabIndex={-1}
             aria-label="ปิดหน้าต่างยืนยันการลบ"
             onClick={() => setDeletingTarget(null)}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
+            className="fixed inset-0 bg-[#070C17]/80 backdrop-blur-sm cursor-default"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-dialog-title"
-            className="relative z-10 w-full max-w-sm rounded-2xl bg-[#162033] p-5 space-y-4 shadow-2xl animate-fade-in motion-reduce:animate-none"
+            className="relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#131C2E] border border-white/[0.08] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4 shadow-2xl animate-fade-in motion-reduce:animate-none"
           >
+            <div className="-mt-2 mb-1 flex justify-center sm:hidden" aria-hidden="true">
+              <span className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-rose-400" aria-hidden="true" />
@@ -1723,17 +1727,17 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
                 type="button"
                 onClick={() => setDeletingTarget(null)}
                 aria-label="ปิด"
-                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#0B1221] text-xs text-slate-300 break-words whitespace-pre-wrap max-h-28 overflow-y-auto">
+            <div className="px-3.5 py-2.5 rounded-2xl bg-[#0B1221] text-xs text-slate-300 break-words whitespace-pre-wrap max-h-28 overflow-y-auto">
               {deletingTarget.content}
             </div>
 
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-400 leading-relaxed">
               ข้อความนี้จะถูกซ่อนออกจากห้องแชททันที และไม่สามารถกู้คืนเองได้
             </p>
 
@@ -1742,7 +1746,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
                 type="button"
                 disabled={submittingDelete}
                 onClick={() => setDeletingTarget(null)}
-                className="min-h-[38px] px-4 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:bg-white/[0.08] transition"
+                className="min-h-[42px] px-4 py-2 rounded-full text-xs font-medium text-slate-300 hover:bg-white/[0.08] transition"
               >
                 ยกเลิก
               </button>
@@ -1750,7 +1754,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
                 type="button"
                 disabled={submittingDelete}
                 onClick={handleConfirmDelete}
-                className="min-h-[38px] px-4 py-1.5 rounded-full bg-rose-500 hover:bg-rose-400 text-white font-display font-bold text-xs transition disabled:opacity-50"
+                className="min-h-[42px] px-5 py-2 rounded-full bg-rose-500 hover:bg-rose-400 text-white font-display font-bold text-xs transition disabled:opacity-50"
               >
                 {submittingDelete ? 'กำลังลบ...' : 'ยืนยันการลบ'}
               </button>
@@ -1759,15 +1763,15 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
         </div>
       )}
 
-      {/* Report Modal */}
+      {/* Report Bottom Sheet / Dialog */}
       {reportingTarget && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 touch-auto">
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 touch-auto">
           <button
             type="button"
             tabIndex={-1}
             aria-label="ปิดหน้าต่างรายงานข้อความ"
             onClick={() => setReportingTarget(null)}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
+            className="fixed inset-0 bg-[#070C17]/80 backdrop-blur-sm cursor-default"
           />
           <div
             ref={reportDialogRef}
@@ -1775,8 +1779,12 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
             aria-modal="true"
             aria-labelledby="report-dialog-title"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-sm rounded-2xl bg-[#162033] p-5 space-y-4 shadow-2xl animate-fade-in motion-reduce:animate-none"
+            className="relative z-10 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#131C2E] border border-white/[0.08] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4 shadow-2xl animate-fade-in motion-reduce:animate-none"
           >
+            <div className="-mt-2 mb-1 flex justify-center sm:hidden" aria-hidden="true">
+              <span className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Flag className="w-4 h-4 text-rose-400" aria-hidden="true" />
@@ -1789,13 +1797,13 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
                 type="button"
                 onClick={() => setReportingTarget(null)}
                 aria-label="ปิดหน้าต่างรายงานข้อความ"
-                className="w-8 h-8 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.08] transition"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#0B1221] text-xs text-slate-300 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-[#0B1221] text-xs text-slate-300 space-y-1">
               <p className="font-semibold text-white">{reportingTarget.nickname}</p>
               <p className="line-clamp-3 break-words">{reportingTarget.content}</p>
             </div>
@@ -1808,7 +1816,7 @@ export const ZoneChat: React.FC<ZoneChatProps> = ({
                   type="button"
                   disabled={submittingReport}
                   onClick={() => handleConfirmReport(reason)}
-                  className="w-full min-h-[42px] text-left px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 text-xs font-medium text-slate-100 transition disabled:opacity-50"
+                  className="w-full min-h-[44px] text-left px-4 py-2.5 rounded-2xl bg-white/[0.06] hover:bg-rose-500/20 text-xs font-medium text-slate-100 transition disabled:opacity-50"
                 >
                   {reason}
                 </button>

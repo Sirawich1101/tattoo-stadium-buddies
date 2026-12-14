@@ -17,7 +17,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
     dialogRef.current?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Mandatory gate: block Escape from closing and trap Tab inside modal
       if (e.key === 'Escape') {
         e.preventDefault();
         return;
@@ -40,7 +39,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] bg-[#070C17]/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[80] bg-[#070C17]/90 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto">
       <div
         ref={dialogRef}
         role="dialog"
@@ -48,10 +47,15 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
         aria-labelledby="entry-gate-title"
         aria-describedby="entry-gate-desc"
         tabIndex={-1}
-        className="w-full max-w-md rounded-2xl bg-[#0E1729] border border-slate-700/80 shadow-2xl overflow-hidden animate-fade-in motion-reduce:animate-none my-auto"
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#131C2E] border border-white/[0.08] shadow-2xl overflow-hidden animate-fade-in motion-reduce:animate-none sm:my-auto max-h-[94dvh] flex flex-col"
       >
+        {/* Mobile Grab Handle */}
+        <div className="pt-2.5 pb-1 flex justify-center sm:hidden shrink-0" aria-hidden="true">
+          <span className="w-10 h-1 rounded-full bg-white/20" />
+        </div>
+
         {/* 3px 5-tier concert wristband stripe */}
-        <div className="grid grid-cols-5 h-[3px]" aria-hidden="true">
+        <div className="grid grid-cols-5 h-[3px] shrink-0" aria-hidden="true">
           <span className="bg-[#FCD36A]" />
           <span className="bg-[#7EC8E3]" />
           <span className="bg-[#F5A97F]" />
@@ -59,11 +63,11 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
           <span className="bg-[#D96B6B]" />
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 space-y-5 overflow-y-auto custom-scrollbar">
           {/* Header */}
           <div>
             <p className="text-xs font-medium text-[#FCD36A]">
-              เว็บแฟนเมด กาลครั้ง 6 ราชมังคลากีฬาสถาน
+              Fan-made Web App กาลครั้ง 6 ราชมังคลากีฬาสถาน
             </p>
             <h2
               id="entry-gate-title"
@@ -75,12 +79,12 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
               id="entry-gate-desc"
               className="text-sm text-slate-300 leading-relaxed mt-1.5"
             >
-              ไปคอนฯ คนเดียวไม่ต้องเหงา แวะทักเพื่อนโซนเดียวกันไว้ก่อนได้เลย แต่ขอฝากกติกากันไว้ 4 ข้อสั้นๆ นะ
+              ไปคอนฯ คนเดียวไม่ต้องเหงา แวะทักเพื่อนโซนเดียวกันไว้ก่อนได้เลย ขอฝากกติกาสั้นๆ 4 ข้อนะ
             </p>
           </div>
 
-          {/* 4 Mandatory Rules — flat divided list, zero nested cards */}
-          <ul className="divide-y divide-slate-800/90 border-y border-slate-800/90">
+          {/* 4 Mandatory Rules — flat softly divided list */}
+          <ul className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
             <li className="py-3 flex items-start gap-3">
               <Users className="w-4 h-4 text-[#7EC8E3] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-0.5 text-sm leading-relaxed">
@@ -96,7 +100,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
               <div className="space-y-0.5 text-sm leading-relaxed">
                 <p className="font-semibold text-white">ไม่ต้องล็อกอิน ไม่เก็บชื่อจริงและข้อมูลส่วนตัว</p>
                 <p className="text-xs sm:text-sm text-slate-300">
-                  สุ่มชื่อเล่นเข้าคุยได้ทันที ไม่ต้องสมัครสมาชิก ไม่เก็บชื่อจริง อีเมล หรือข้อมูลระบุตัวตน (ตั้งชื่อเล่นเองได้ในเครื่อง)
+                  สุ่มชื่อเล่นเข้าคุยได้ทันที ไม่ต้องสมัครสมาชิก ไม่เก็บชื่อจริง อีเมล หรือข้อมูลระบุตัวตน
                 </p>
               </div>
             </li>
@@ -116,7 +120,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
               <div className="space-y-0.5 text-sm leading-relaxed">
                 <p className="font-semibold text-white">ปิดพักเว็บหลักหลังจบคอนเสิร์ต 19 ธ.ค. 2569</p>
                 <p className="text-xs sm:text-sm text-slate-300">
-                  เว็บนี้เปิดใช้งานเฉพาะช่วงก่อนและวันงานคอนเสิร์ต หลังจบวันที่ 19 ธันวาคม 2569 จะปิดพักการใช้งานหน้าเว็บหลักชั่วคราว
+                  เว็บนี้เปิดใช้งานเฉพาะช่วงก่อนและวันงานคอนเสิร์ต หลังจบวันที่ 19 ธันวาคม 2569 จะปิดพักหน้าเว็บหลักชั่วคราว
                 </p>
               </div>
             </li>
@@ -127,7 +131,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onAccept }) =>
             ref={acceptBtnRef}
             type="button"
             onClick={onAccept}
-            className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#FCD36A] text-[#0B1221] font-display font-bold text-base hover:brightness-105 active:scale-[0.99] transition"
+            className="w-full min-h-[48px] px-5 py-3 rounded-full bg-[#FCD36A] text-[#0B1221] font-display font-bold text-base hover:brightness-105 active:scale-[0.99] transition"
           >
             ตกลง / เริ่มใช้งาน
           </button>

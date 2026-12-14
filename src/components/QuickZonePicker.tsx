@@ -60,8 +60,8 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
         : null;
 
     return (
-      <div className="surface-panel rounded-2xl p-3 sm:p-3.5 space-y-2.5">
-        {/* Search Bar */}
+      <div className="bg-[#131C2E] border border-white/[0.06] rounded-2xl p-3 sm:p-3.5 space-y-2.5">
+        {/* Soft Borderless Pill Search Bar */}
         <div className="relative">
           <label htmlFor="zone-search-input" className="sr-only">
             ค้นหาโซนใหญ่หรือบล็อกโซนย่อย
@@ -76,14 +76,14 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="ค้นหาโซนใหญ่หรือบล็อกโซนย่อย"
-            placeholder="ค้นหาโซนใหญ่หรือบล็อก เช่น W2, W2J, A1, E1C..."
-            className="w-full min-h-[42px] pl-10 pr-10 py-2 rounded-xl bg-[#09101E] border border-slate-700/80 text-base sm:text-sm text-white placeholder-slate-400 focus-visible:outline-none focus-visible:border-[#FCD36A] focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
+            placeholder="ค้นหาโซนหรือบล็อก เช่น W2, W2J, A1, E1C..."
+            className="w-full min-h-[42px] pl-10 pr-10 py-2 rounded-full bg-white/[0.07] text-base sm:text-sm text-white placeholder:text-slate-400/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FCD36A]/50 transition"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/[0.1] transition"
               aria-label="ล้างคำค้นหา"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -94,7 +94,7 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
         {/* Instant Search Results (Separated Major Zone Rooms vs Sub-block Rooms) */}
         {normalizedQuery ? (
           <div className="space-y-2.5 animate-fade-in motion-reduce:animate-none">
-            <div className="flex items-center justify-between text-xs text-slate-400 px-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
               <span>ผลการค้นหา ({totalSearchHits})</span>
               <span>เลือกเข้าห้องโซนใหญ่หรือโซนย่อย</span>
             </div>
@@ -104,7 +104,7 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                 {/* Major Zone Room Matches */}
                 {matchingMajorZones.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                    <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 px-1">
                       <Layers className="w-3 h-3 text-slate-300" aria-hidden="true" />
                       ห้องแชทโซนใหญ่ (รวมทุกบล็อก)
                     </p>
@@ -121,10 +121,10 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                               onSelectBlock(zone.id, null);
                               setQuery('');
                             }}
-                            className={`min-h-[38px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition border active:scale-95 ${
+                            className={`min-h-[36px] inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 ${
                               isMajorSelected
-                                ? 'bg-[#1D2D4C] border-slate-300 text-white'
-                                : 'bg-[#09101E] border-slate-700 hover:border-slate-500 text-slate-100'
+                                ? 'bg-white/[0.16] text-white'
+                                : 'bg-white/[0.06] hover:bg-white/[0.11] text-slate-100'
                             }`}
                           >
                             <span
@@ -132,14 +132,8 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                               style={{ backgroundColor: zone.color }}
                               aria-hidden="true"
                             />
-                            <span
-                              className="px-1.5 py-0.5 rounded text-[10px] font-display font-bold bg-[#142038] text-slate-100"
-                              style={{ border: `1px solid ${zone.color}` }}
-                            >
-                              โซนใหญ่
-                            </span>
                             <span className="font-display font-bold">
-                              {zone.id} (ห้องรวม)
+                              โซนใหญ่ {zone.id}
                             </span>
                             <span className="text-[11px] text-slate-400 tabular-nums">
                               {zone.price.toLocaleString()}.-
@@ -160,9 +154,9 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                 {/* Sub-block / Standing Room Matches */}
                 {searchResults.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                    <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 px-1">
                       <MapPin className="w-3 h-3 text-slate-300" aria-hidden="true" />
-                      ห้องแชทโซนย่อย / โซนยืน (แยกห้องเฉพาะบล็อก)
+                      ห้องแชทโซนย่อย / โซนยืน
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {searchResults.map((item) => {
@@ -177,22 +171,17 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                               onSelectBlock(item.zoneId, item.blockId);
                               setQuery('');
                             }}
-                            className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition border active:scale-95 ${
+                            className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition active:scale-95 ${
                               isSelected
-                                ? 'bg-[#1D2D4C] border-slate-300 text-white'
-                                : 'bg-[#09101E] border-slate-800 hover:border-slate-500 text-slate-100'
+                                ? 'bg-white/[0.16] text-white'
+                                : 'bg-white/[0.06] hover:bg-white/[0.11] text-slate-100'
                             }`}
                           >
                             <span
-                              className="w-1.5 h-3.5 rounded-[2px] shrink-0"
-                              style={{ backgroundColor: item.color }}
-                              aria-hidden="true"
-                            />
-                            <span
-                              className="px-1 py-0.5 rounded text-[10px] font-display font-bold leading-none"
+                              className="px-1.5 py-0.5 rounded-full text-[10px] font-display font-bold leading-none"
                               style={{ backgroundColor: item.color, color: item.textColor }}
                             >
-                              {isStanding ? 'โซนยืน' : 'โซนย่อย'}
+                              {isStanding ? 'ยืน' : 'บล็อก'}
                             </span>
                             <span className="font-display tracking-wide">{item.blockId}</span>
                             <span className="text-[11px] text-slate-400 tabular-nums">
@@ -213,8 +202,8 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
           </div>
         ) : (
           <>
-            {/* 11 Major Zone Quick Jump Strip */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* 11 Major Zone Soft Borderless Pills (horizontal scroll on small screens, wrap on sm+) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x sm:flex-wrap pb-0.5">
               {filteredZones.map((zone) => {
                 const stats = activityMap[zone.id] ?? { onlineCount: 0, messageCount: 0 };
                 const isExpanded = expandedZoneId === zone.id;
@@ -235,10 +224,10 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                         setExpandedZoneId(isExpanded ? null : zone.id);
                       }
                     }}
-                    className={`min-h-[36px] shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition border active:scale-95 ${
+                    className={`min-h-[36px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition active:scale-95 ${
                       isSelected || isExpanded
-                        ? 'bg-[#1B2B49] border-slate-400/70 text-white'
-                        : 'bg-[#09101E] border-slate-800 text-slate-200 hover:border-slate-600'
+                        ? 'bg-white/[0.15] text-white'
+                        : 'bg-white/[0.06] hover:bg-white/[0.11] text-slate-200'
                     }`}
                   >
                     <span
@@ -260,7 +249,7 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                     ) : null}
                     {!isSingleBlock &&
                       (isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                        <ChevronUp className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
                       ) : (
                         <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                       ))}
@@ -269,9 +258,9 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
               })}
             </div>
 
-            {/* 2nd Tap: Clearly Separated Major Zone vs Sub-block Drawer */}
+            {/* 2nd Tap: Soft Borderless Major Zone vs Sub-block Drawer */}
             {activeExpandedZone && (
-              <div className="p-3 rounded-xl bg-[#09101E] border border-slate-800 space-y-3 animate-fade-in motion-reduce:animate-none">
+              <div className="p-3 rounded-2xl bg-[#0B1221]/80 space-y-3 animate-fade-in motion-reduce:animate-none">
                 {/* Section 1: Primary Major Zone Room Entry */}
                 <button
                   type="button"
@@ -279,16 +268,15 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                     onSelectBlock(activeExpandedZone.id, null);
                     setExpandedZoneId(null);
                   }}
-                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition border active:scale-[0.99] ${
+                  className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition active:scale-[0.99] ${
                     selectedZoneId === activeExpandedZone.id && selectedBlockId === null
-                      ? 'bg-[#1D2D4C] border-white text-white'
-                      : 'bg-[#142038] hover:bg-[#1B2A47] border-slate-700/80 text-slate-100'
+                      ? 'bg-white/[0.15] text-white'
+                      : 'bg-white/[0.06] hover:bg-white/[0.11] text-slate-100'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-display font-bold bg-[#09101E] text-slate-100 shrink-0"
-                      style={{ border: `1px solid ${activeExpandedZone.color}` }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-display font-bold bg-white/[0.08] text-slate-100 shrink-0"
                     >
                       <Layers
                         className="w-3 h-3 shrink-0"
@@ -298,7 +286,7 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                       โซนใหญ่
                     </span>
                     <span className="text-xs sm:text-sm font-semibold truncate">
-                      เข้าแชทโซนใหญ่ {activeExpandedZone.id} (ห้องรวมทั้งโซน)
+                      เข้าแชทโซนใหญ่ {activeExpandedZone.id} (รวมทั้งโซน)
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
@@ -307,7 +295,7 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                 </button>
 
                 {/* Section 2: Sub-block Rooms Grid */}
-                <div className="pt-2.5 border-t border-slate-800/90 space-y-2">
+                <div className="pt-2 border-t border-white/[0.06] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
                       <MapPin
@@ -315,7 +303,7 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                         style={{ color: activeExpandedZone.color }}
                         aria-hidden="true"
                       />
-                      หรือเข้าแชทโซนย่อย (แยกห้องตามบล็อก)
+                      หรือเลือกเข้าห้องเฉพาะบล็อก
                     </p>
                     <span className="text-[11px] text-slate-400 tabular-nums">
                       {activeExpandedZone.blocks.length} บล็อก
@@ -332,10 +320,10 @@ export const QuickZonePicker: React.FC<QuickZonePickerProps> = React.memo(
                             onSelectBlock(activeExpandedZone.id, blockId);
                             setExpandedZoneId(null);
                           }}
-                          className={`min-h-[36px] py-1.5 px-1 rounded-lg text-xs font-display font-bold text-center transition border active:scale-95 ${
+                          className={`min-h-[36px] py-1.5 px-1 rounded-xl text-xs font-display font-bold text-center transition active:scale-95 ${
                             isCurrent
-                              ? 'text-[#0B1221] border-white'
-                              : 'bg-[#142038] border-slate-700/70 text-slate-100 hover:border-slate-500'
+                              ? 'text-[#0B1221]'
+                              : 'bg-white/[0.06] hover:bg-white/[0.12] text-slate-100'
                           }`}
                           style={
                             isCurrent ? { backgroundColor: activeExpandedZone.color } : undefined
